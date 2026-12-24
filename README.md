@@ -1,7 +1,20 @@
 # Species maps
 
 Distribution maps of Finnish moths, butterflies and caddisflies, estimated from opportunistic
-observations and corrected for where people look. The maps have been made for books; this is the code.
+observations and corrected for where people look. The maps have been made for books, listed below; this is the code.
+
+## Books
+
+The maps were made for these books. The code has been rewritten since, so maps made with it now are very close to the
+printed ones but not identical.
+
+- Kimmo Silvonen, Morten Top-Jensen and Michael Fibiger: *Suomen päivä- ja yöperhoset: maastokäsikirja* (A field guide
+  to the butterflies and moths of Finland). Bugbook Publishing, 2014. Map set `macrolepidoptera-2014`.
+- Juha Salokannel and Keijo Mattila: *Suomen vesiperhoset* (Trichoptera of Finland). Tibiale, 2018. Map set
+  `trichoptera-2017`.
+- Kimmo Silvonen, Kari Kulmala, Peter Waselius and Jorma Silvonen: *Suomen perhoset ja toukat, osa 1* (Finnish
+  butterflies and moths and their caterpillars, part 1). Tibiale, 2024. Map set `lepidoptera-2024`. It was to be the
+  first of a series, but remains the only part: Kimmo Silvonen died in 2023.
 
 ## Method
 
