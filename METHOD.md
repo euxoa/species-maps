@@ -129,8 +129,8 @@ For each species separately, the model is a logistic regression with a flexible 
 It has three parts:
 
 - **The left side** is the log odds, a way of writing a probability so that it can take any value. Odds of 1 mean
-  0.5$, odds of 9 mean $p = 0.9
-  $. - **The surface $s(e, n)$** says where the species is common and where not, after effort has been accounted for. Its
+  $p = 0.5$, odds of 9 mean $p = 0.9$.
+- **The surface $s(e, n)$** says where the species is common and where not, after effort has been accounted for. Its
   shape is not assumed: it is a *spline*, a smooth surface that bends where the data require it.
 - **The effort term $k \log E_i$** says how fast the chance of a record grows with effort. The number $k$ is estimated
   for each species.
