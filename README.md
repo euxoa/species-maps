@@ -8,22 +8,17 @@ observations and corrected for where people look. The maps have been made for bo
 The data are records of species in 10 km squares. Squares differ enormously in how well they
 have been searched, so raw dots show observers as much as species.
 
-1. **Effort.** The number of species recorded in a square measures how well it is known. With all
-   Lepidoptera, the families are first divided softly into three components with a topic model (LDA),
-   roughly night-flying, easy or day-flying, and difficult. The effort behind a species is a count of species
-   weighted by how similar their families are to its own.
-2. **Occurrence.** For each species, a logistic model fitted with [mgcv](https://cran.r-project.org/package=mgcv):
-
-       logit P(recorded in square) = s(east, north) + k log(effort)
-
-   where *s* is a thin plate spline and *k* is estimated for each species.
-3. **Prediction** is made as if every square were well searched. Species richness itself falls towards the
-   north, so "well searched" is a trend surface of species number, scaled to the best known square.
+1. **Effort.** The number of species recorded in a square tells how well it has been searched. Butterfly watchers and
+   moth trappers cover different squares, so with all Lepidoptera, species of similar families count more.
+2. **Occurrence.** For each species, a statistical model estimates how the chance of being recorded depends on place,
+   as a smooth surface over the map, and on effort.
+3. **Prediction.** The map is drawn as if every square had been searched well.
 4. **Drawing.** Shading shows the estimated probability. Dots are observations where the model did not expect
-   them. Species found in fewer than four squares are drawn as dots only. For caddisflies, squares at
-   open sea are faded out.
+   them, or all observations if there are too few for a model.
 
 The shading is therefore the probability of being recorded in a well-searched square, not abundance.
+
+[METHOD.md](METHOD.md) explains each step in full, with the formulas.
 
 ## Use
 

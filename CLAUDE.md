@@ -4,8 +4,8 @@ Distribution maps of Finnish Lepidoptera and Trichoptera, corrected for observer
 Claude owns this repo: code, docs, structure. Commit and push as needed. Keep docs current and short, remove
 what is outdated, and do not let old versions of things pile up: git has them.
 
-Docs are this file, README.md (for outsiders; describes the method) and IDEAS.md (what might be done next).
-Do not add more.
+Docs are this file, README.md (for outsiders), METHOD.md (the method with formulas, for people who do not know the
+statistics; keep it in step with the code) and IDEAS.md (what might be done next). Do not add more.
 
 ## Layout
 
