@@ -1,0 +1,35 @@
+[project]
+name = "species-maps"
+version = "0.1.0"
+description = "Effort-corrected distribution maps of Finnish moths, butterflies and caddisflies"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
+    "pyarrow>=27.0.0",
+    "requests>=2.34.2",
+    "scikit-learn>=1.10.0",
+]
+
+[project.scripts]
+maps = "species_maps.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "duckdb>=2.0.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

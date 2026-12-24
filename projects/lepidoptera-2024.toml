@@ -1,0 +1,12 @@
+title = "Macrolepidoptera, 2024"
+obs = "lepidoptera_2023"
+years = [2000, 2023]
+
+[effort]
+method = "topics"
+topics = 3
+
+[draw]
+formats = ["pdf"]
+border = ""
+dots = [2.0, 3.3]

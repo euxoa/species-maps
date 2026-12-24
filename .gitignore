@@ -1,0 +1,12 @@
+# Data, model output and maps are not in git. data/raw and archive hold the only copies of some files.
+/data/
+/output/
+/archive/
+.env
+.venv/
+__pycache__/
+.DS_Store
+.Rproj.user
+.Rhistory
+.RData
+.pytest_cache/

@@ -1,0 +1,64 @@
+# CLAUDE.md
+
+Distribution maps of Finnish Lepidoptera and Trichoptera, corrected for observer effort. Made for books.
+Claude owns this repo: code, docs, structure. Commit and push as needed. Keep docs current and short, remove
+what is outdated, and do not let old versions of things pile up: git has them.
+
+Docs are this file, README.md (for outsiders; describes the method) and IDEAS.md (what might be done next).
+Do not add more.
+
+## Layout
+
+    projects/<name>.toml   one per map set: source, years, effort model, drawing; <name>.csv lists its species
+    src/species_maps/      sources (raw -> obs), effort, model (assembles data, calls R), draw, laji (download),
+                           grid (squares, sea, border), cli
+    r/gam.R                the mgcv fits, nothing else
+    static/                small inputs in git: squares, coastal squares, border, taxa
+    data/raw, obs, runs    gitignored: source files, cleaned observations, model input and output per project
+    output/<project>/      gitignored: maps
+    archive/               gitignored: everything from before the 2026 rewrite
+
+**`data/raw` and `archive/` are not in git and are partly the only copies. Never delete from them without asking.**
+
+## Commands
+
+    uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
+    uv run maps ingest                   # rebuild data/obs after changing sources.py
+    LAJI_TOKEN=... uv run maps fetch 1990 2026
+    uv run pytest && uv run ruff check && uv run ruff format
+
+R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 cores.
+
+## Design
+
+- Steps talk through parquet files in `data/runs/<project>/`. A new model engine (GP, JAX, ...) reads `train` and
+  `grid`, writes `fields` and `fits`, and gets drawing and comparison for free.
+- Try new ideas in `experiments/<idea>/`, reading from `data/`. When one works, move it into the package and delete
+  the experiment; when it does not, write the lesson into IDEAS.md and delete it.
+- Maps need not reproduce to the digit, but changes to the method should be compared with previous `fields`.
+
+## Facts that are easy to get wrong
+
+- Squares are YKJ (EPSG:2393) 10 km, named by the south-west corner: (n, e) = (667, 333).
+- `laji_2023.parquet` was downloaded in August 2023, except 68 southern squares in February 2024. The year 2023 is
+  therefore incomplete in most of the country: leave it out of anything about time.
+- Match laji.fi species by id (MX...), never by name: about 30 species have been renamed since 2023.
+- The download of 2026-12-24 (1990 to 2026, `obs = "laji_latest"`, not used by any project yet) has over 99% of the
+  2023 download's species-squares per year until 2010, but only 94 to 97% for 2018 to 2023. laji.fi itself has changed:
+  a few squares (665:330, 666:315, 679:344) have lost most of their records of those years and others have gained.
+  Species keep nearly all their squares over 2000 to 2022.
+- 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
+- Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
+- Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.
+- Shades are on a fixed scale, p = 0 to 1. The old maps stretched the scale for each species, so some look darker.
+- Compared with the old results in 2026: 2024 fields correlate 0.998 (median) and are up to 0.11 lower for some
+  night-flying species, mainly from the different LDA implementation; the 2017 and 2014 maps look the same as before.
+- Even and odd year maps use the effort of all years, as in the old code.
+
+## History
+
+This git history starts in December 2026 and may be made public: no tokens, no data, no private addresses in commits
+(the repo's git config uses GitHub's no-reply address). The history before that must stay private, since it has a
+laji.fi token (still valid on 2026-12-24, can be revoked by helpdesk@laji.fi) and a GADM outline that may not be
+redistributed. It is in `archive/git-2024` (`git --git-dir=archive/git-2024 log`; old scripts under the tag
+`legacy-2024`) and in the private GitHub repo `species-maps-old`.

@@ -1,0 +1,30 @@
+title = "Macrolepidoptera, butterflies and pyralids, 2014"
+obs = "macrolepidoptera_2013"
+two_year = [
+  "Elophos vittaria",
+  "Erebia disa",
+  "Erebia embla",
+  "Erebia ligea",
+  "Pyrgus centaureae",
+  "Xestia alpicola",
+  "Xestia atrata",
+  "Xestia borealis",
+  "Xestia brunneopicta",
+  "Xestia distensa",
+  "Xestia fennica",
+  "Xestia gelida",
+  "Xestia laetabilis",
+  "Xestia lorezi",
+  "Xestia sincera",
+  "Xestia speciosa",
+  "Xestia tecta",
+]
+
+[effort]
+diversity = "smooth"
+borrow = { old-macros = "other-macros" }
+
+[draw]
+border = "#d9d9d9"
+grid = true
+contours = true

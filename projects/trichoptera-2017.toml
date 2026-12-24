@@ -1,0 +1,5 @@
+title = "Caddisflies"
+obs = "trichoptera_2016"
+sea = "fade-aland"
+# 4-5 observations each, which the model fits perfectly: only dots make sense
+skip = ["Apatania cimbrica", "Hydroptila dampfi", "Tricholeiochiton fagesii"]
