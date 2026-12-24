@@ -99,3 +99,9 @@ def test_download_becomes_observations(tmp_path, monkeypatch):
         ("A a", "MX.2", 667, 333, 2020, 4),
         ("Macaria brunneata", "MX.2", 667, 333, 2020, 1),
     ]
+
+
+def test_species_list_of_another_project():
+    old, new = project.load("lepidoptera-2024"), project.load("lepidoptera-2026")
+    assert new.species == old.species and new.two_year == old.two_year
+    assert len(new.species) == 266

@@ -10,6 +10,7 @@ Do not add more.
 ## Layout
 
     projects/<name>.toml   one per map set: source, years, effort model, drawing; <name>.csv lists its species
+                           (or species_list = "<other project>")
     src/species_maps/      sources (raw -> obs), effort, model (assembles data, calls R), draw, laji (download),
                            grid (squares, sea, border), cli
     r/gam.R                the mgcv fits, nothing else
@@ -43,10 +44,14 @@ R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 c
 - `laji_2023.parquet` was downloaded in August 2023, except 68 southern squares in February 2024. The year 2023 is
   therefore incomplete in most of the country: leave it out of anything about time.
 - Match laji.fi species by id (MX...), never by name: about 30 species have been renamed since 2023.
-- The download of 2026-12-24 (1990 to 2026, `obs = "laji_latest"`, not used by any project yet) has over 99% of the
+- The download of 2026-12-24 (1990 to 2026, `obs = "laji_latest"`) has over 99% of the
   2023 download's species-squares per year until 2010, but only 94 to 97% for 2018 to 2023. laji.fi itself has changed:
   a few squares (665:330, 666:315, 679:344) have lost most of their records of those years and others have gained.
   Species keep nearly all their squares over 2000 to 2022.
+- `lepidoptera-2026` is the 2024 list on that download, years 2000 to 2026. Against `lepidoptera-2024` the fields
+  correlate 0.993 (median). The data changes at laji.fi alone do little (0.998); the three new years raise spreading
+  species most (Araschnia levana, Limenitis populi, L. camilla, Apatura). Species with some ten squares or fewer are
+  unstable: their maps can change a lot with one new square.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.
