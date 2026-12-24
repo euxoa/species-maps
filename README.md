@@ -29,14 +29,16 @@ The shading is therefore the probability of being recorded in a well-searched sq
 
 Needs [uv](https://docs.astral.sh/uv/), and R with the packages `mgcv` and `arrow`.
 
-    uv run maps all lepidoptera-2024
+The observations are not included. Those of Lepidoptera come from the Finnish Biodiversity Information Facility,
+[laji.fi](https://laji.fi). With an access token (see `src/species_maps/laji.py`), download them and make the maps:
 
-Map sets are defined in `projects/`. The observations are not included. Those of Lepidoptera
-come from the Finnish Biodiversity Information Facility, [laji.fi](https://laji.fi), and can be downloaded with
-`uv run maps fetch 1990 2026` and an access token (see `src/species_maps/laji.py`). A project uses the
-download when it has `obs = "laji_latest"`.
+    LAJI_TOKEN=... uv run maps fetch 2000 2026
+    uv run maps all lepidoptera-2026
+
+Map sets are defined in `projects/`. The others there use older data that are not available for download.
 
 ## Licence
 
 The code is under the MIT licence. The outline of Finland, `static/border.parquet`, is derived from the
-regional boundaries of Statistics Finland, 2026 (CC BY 4.0); see `static/make_border.py`.
+regional boundaries of Statistics Finland, 2026 (CC BY 4.0); see `static/make_border.py`. Species ids and
+families in `static/taxa_lepidoptera.csv` are from laji.fi.

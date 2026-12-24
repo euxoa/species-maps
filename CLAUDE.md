@@ -62,8 +62,7 @@ R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 c
 
 ## History
 
-This git history starts in December 2026 and may be made public: no tokens, no data, no private addresses in commits
-(the repo's git config uses GitHub's no-reply address). The history before that must stay private, since it has a
-laji.fi token (still valid on 2026-12-24, can be revoked by helpdesk@laji.fi) and a GADM outline that may not be
-redistributed. It is in `archive/git-2024` (`git --git-dir=archive/git-2024 log`; old scripts under the tag
-`legacy-2024`) and in the private GitHub repo `species-maps-old`.
+This repo is public, or meant to be: no tokens, no data, no private addresses in commits (the repo's git config uses
+GitHub's no-reply address). The history before December 2026 must stay private, since it has things that may not be
+published, among them a GADM outline. It is in `archive/git-2024` (`git --git-dir=archive/git-2024 log`; old scripts
+under the tag `legacy-2024`) and in the private GitHub repo `species-maps-old`.
