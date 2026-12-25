@@ -1,7 +1,11 @@
-"""Fit all maps on all data with the chosen variant (ns3:LK) and write fields and fits as the package does."""
+"""Fit all maps on all data with the chosen variant (ns3:LK) and write fields and fits as the package does.
+
+The fields are drawn for a well-searched square, and effort_top.py has several opinions on what that is: each gets its
+own fields_<method>.parquet, with "now" as the package has it."""
 
 import cv
 import engine as g
+import folds
 import numpy as np
 import polars as pl
 from joblib import delayed
@@ -13,7 +17,7 @@ def one(Z, F, y, prior, ZG, FG, E):
     with g.threadpool_limits(1):
         r = g.fit(Z, F, y, prior)
         curve = cv.effort_terms("ns3", E) @ r["g"][:3]  # effect of effort on the logit
-        return r["g"], r["w"] @ g.LOGLAM, g.predict(r, ZG, FG), curve
+        return r["g"], r["w"] @ g.LOGLAM, {m: g.predict(r, ZG, f) for m, f in FG.items()}, curve
 
 
 if __name__ == "__main__":
@@ -25,6 +29,7 @@ if __name__ == "__main__":
     seen = pl.read_parquet(g.RUN / "train.parquet").join(sq, on=g.KEYS)
     grid = pl.read_parquet(g.RUN / "grid.parquet").sort("fit", *g.KEYS)
     grid = {f[0]: d for f, d in grid.partition_by("fit", as_dict=True).items()}
+    top = folds.full_lists(pl.read_parquet(g.WORK / "gridsq.parquet"))
     E = np.geomspace(1, 600, 60)
     jobs, learn_from = [], []
     for fit, species, parity in t.select("fit", "species", "parity").iter_rows():
@@ -39,17 +44,19 @@ if __name__ == "__main__":
             continue
         i = d["i"].to_numpy()
         F = np.column_stack([cv.effort_terms("ns3", d["other"].to_numpy()), plane[i]])
-        FG = np.column_stack([cv.effort_terms("ns3", grid[fit]["effort"].to_numpy()), planeG])
+        FG = {m: np.column_stack([cv.effort_terms("ns3", v[fit]), planeG]) for m, v in top.items()}
         jobs.append((fit, Z[i], F, y, FG))
         learn_from.append(parity == "all")
     with g.pool() as par:
         on = [True] * 3 + [False] * 2
         prior, _ = g.learn([j[1:4] for j, u in zip(jobs, learn_from) if u], on, par, log=print)
         res = par(delayed(one)(z, F, y, prior, ZG, FG, E) for _, z, F, y, FG in jobs)
-    fields = pl.concat(
-        grid[j[0]].select("fit", *g.KEYS).with_columns(p=pl.Series(r[2])) for j, r in zip(jobs, res)
-    )
-    fields.write_parquet(OUT / "fields.parquet")
+    for m in top:
+        fields = pl.concat(
+            grid[j[0]].select("fit", *g.KEYS).with_columns(p=pl.Series(r[2][m]))
+            for j, r in zip(jobs, res, strict=True)
+        )
+        fields.write_parquet(OUT / f"fields_{m}.parquet")
     pl.DataFrame(
         [
             {"fit": j[0], "n_obs": int(j[3].sum()), "log_lambda": r[1], "curve": r[3].tolist()}

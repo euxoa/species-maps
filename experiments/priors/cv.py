@@ -1,6 +1,7 @@
 """Held-out predictions of chosen variants for one fold:   python cv.py <fold> <file tag> <variant> ...
 
-A variant is <effort terms>:<priors>, e.g. log:LK. Effort terms: log, c<number> for log(E + number), quad, ns3.
+A variant is <effort terms>:<priors>, e.g. log:LK. Effort terms: log, c<number> for log(E + number), quad, ns3, rel-<method>
+for ns3 of completeness, with the full list from effort_top.py.
 Priors: L lambda, K effort terms, P plane. A last
 part, as in ns3:LK:f10, adds that many factors shared by all species: the main patterns of the surfaces that the same
 variant without factors found, used as columns with a learnt prior; the spline then has only the rest to do. "now" is the current method."""
@@ -15,22 +16,33 @@ import polars as pl
 from joblib import delayed
 
 KNOTS = np.log([1.0, 10.0, 60.0, 300.0])
+KNOTS_REL = np.log([0.003, 0.03, 0.2, 1.0])
 
 
-def effort_terms(kind, E):
+def curve(x, knots):
+    """Natural cubic spline, linear outside the end knots; three columns."""
+
+    def d(k):
+        return (np.clip(x - knots[k], 0, None) ** 3 - np.clip(x - knots[-1], 0, None) ** 3) / (
+            knots[-1] - knots[k]
+        )
+
+    return np.column_stack([x - knots[1:3].mean(), (d(0) - d(2)) / 10, (d(1) - d(2)) / 10])
+
+
+def effort_terms(kind, E, full=None):
+    """full: for rel-<method>, what a well-searched square has there, so that the terms see completeness."""
     x = np.log(E)
+    if kind.startswith("rel"):
+        return curve(np.log(E / full), KNOTS_REL)
     if kind == "log":
         return x[:, None]
     if kind[0] == "c":
         return np.log(E + float(kind[1:]))[:, None]
     if kind == "quad":  # centred at 20 species
         return np.column_stack([x - 3, (x - 3) ** 2 / 4])
-    if kind == "ns3":  # natural cubic spline: linear outside the end knots
-        d = lambda k: (
-            (np.clip(x - KNOTS[k], 0, None) ** 3 - np.clip(x - KNOTS[-1], 0, None) ** 3)
-            / (KNOTS[-1] - KNOTS[k])
-        )
-        return np.column_stack([x - 3, (d(0) - d(2)) / 10, (d(1) - d(2)) / 10])
+    if kind == "ns3":
+        return curve(x, KNOTS)
     raise ValueError(kind)
 
 
@@ -71,7 +83,9 @@ if __name__ == "__main__":
             train, test = [], []
             for s in S:
                 pl_, t = plane[s["i"]], s["t"]
-                F = np.column_stack([effort_terms(kind, s["E"]), pl_, shared[s["i"]]])
+                F = np.column_stack(
+                    [effort_terms(kind, s["E"], s["full"].get(kind[4:])), pl_, shared[s["i"]]]
+                )
                 Fin = np.column_stack([effort_terms(kind, s["own"]), pl_]) if v == "now" else F
                 train.append((Z[s["i"]][t], Fin[t], s["y"][t]))
                 test.append((Z[s["i"]][~t], F[~t]))

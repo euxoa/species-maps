@@ -10,7 +10,7 @@ species count saturates. With a trend *b* that is linear on the logit scale, an 
 each species by its own *k* times the same amount, so compare *b*/*k*, and only within one kind of effort. A constant
 *b* on a sloping surface is a front moving at speed *b* / |slope|, which gives the arrows.
 
-**Shared priors and a curved effort term.** Works, in `experiments/priors/`, not yet in the package. The spread of
+**Shared priors and a curved effort term.** Work, in `experiments/priors/`, not yet in the package. The spread of
 the smoothness and of the effort coefficients over all species is learnt first and then used as a prior for each
 (empirical Bayes), so maps are still fitted one by one, and all of them take under a minute. Tested on
 `lepidoptera-2026` by leaving out blocks of 50 x 50 km, five folds, log loss:
@@ -25,10 +25,22 @@ the smoothness and of the effort coefficients over all species is learnt first a
 - The species' own record must be left out of its effort, or the test is not fair.
 - Averaging over smoothness is a little better than taking the best value. Averaging over the coefficients with a
   normal approximation is much worse, as it lifts the areas with only zeros.
-- Maps change. With over 500 squares, almost every species gets darker in the south (+0.04 on average) and paler from
-  Oulu to southern Lapland (-0.03 to -0.05): the curve is steeper at the effort the maps are drawn for, and that effort
-  falls northwards. So the expected count (METHOD.md, section 6) matters more than before and should be looked at
-  before this goes into the package. The rarest get soft blobs instead of black patches.
+- The rarest get soft blobs instead of black patches. Common species get a little darker in the south and paler in
+  the north, but that hangs on the next item.
+
+**Expected effort.** The effort that maps are drawn for (METHOD.md, section 6) is too low in the north, in the current
+maps too. It is the slope of *average* squares, and average squares are searched less in the north, so lack of
+searching is taken for lack of species. In northern Lapland the five best squares have 3 to 6 times the expected
+count, in the far south 1.2 to 1.7 times. A better estimate (`experiments/priors/effort_top.py`): the full species
+number by Chao2, from species seen in one or two years only, in squares with a nearly complete list, and a quadratic
+surface through these. Few such squares are in the north (north of 7200, about 28 for night-flying families, 49 for
+the easy ones, 6 for the difficult).
+- In the ten best-searched squares of each 200 km zone, species with over 100 squares were found in 47, 22 and 16% of
+  cases from 7200 northwards. The current maps say 23, 12 and 5%, the new model with the Chao effort 38, 24 and 15%
+  (`reality.py`). Further south the best squares are above the Chao level, and all versions stay below what was found.
+- Maps change a lot: in species with over 500 squares, *p* rises by 0.2 on average from 7000 to 7600.
+- Quantile regression of the counts is still too low in the north, record numbers as effort give far too much.
+- Completeness (count / full count) in place of the count as the effort term: no better on held-out squares.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or

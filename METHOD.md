@@ -242,6 +242,9 @@ Code: [`draw.py`](src/species_maps/draw.py).
   disappeared may still be shown.
 - **Species count is an imperfect measure of effort.** It levels off: in a well-known square, more searching hardly
   adds species. The mapped species is also included in the count itself, which matters only where the count is small.
+- **The north is too pale.** The expected species count in section 6 follows average squares, which are searched less in
+  the north than in the south. In Lapland the best squares have several times that count, so the maps there show less
+  than a well-searched square would have.
 - **One smoothness for the whole country.** A sharp border in one place and a gradual one in another cannot both be
   drawn right, so sharp borders come out blurred.
 - **Rare species are shaky.** With around ten squares or fewer, one new square can change the map a lot, and $k$ can
