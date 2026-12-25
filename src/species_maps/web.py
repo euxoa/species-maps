@@ -8,6 +8,7 @@ The browser draws the maps. No server is needed, only something that serves file
 """
 
 import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -42,9 +43,20 @@ FEW = 10  # squares; with fewer, a new square can change the map a lot
 def build(projects: list[Project]) -> Path:
     meta, fields = data(projects)
     shutil.copytree(PAGE, OUT, dirs_exist_ok=True)
+    packed = gzip.compress(fields.tobytes(), mtime=0)
+    content = [json.dumps(meta).encode(), packed, *(f.read_bytes() for f in sorted(PAGE.iterdir()))]
+    meta["version"] = hashlib.sha256(b"".join(content)).hexdigest()[:10]
     (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
-    (OUT / "fields.gz").write_bytes(gzip.compress(fields.tobytes(), mtime=0))
+    (OUT / "fields.gz").write_bytes(packed)
+    (OUT / "index.html").write_text(versioned((PAGE / "index.html").read_text(), meta["version"]))
     return OUT
+
+
+def versioned(page: str, version: str) -> str:
+    """Browsers keep files for ten minutes. With the version in the addresses, old code never meets new data."""
+    for name in ("app.js", "style.css"):
+        page = page.replace(f'"{name}"', f'"{name}?v={version}"')
+    return page
 
 
 def publish() -> str:

@@ -201,3 +201,8 @@ def test_groups_of_the_page_may_overlap():
     assert web.groups("Erebidae", "lepidoptera-2026") == ["easy"]
     assert web.groups("Erebidae", "macrolepidoptera-2026") == ["owlets"]
     assert web.groups("Tortricidae", "microlepidoptera-2026") == ["tortricoidea"]
+
+
+def test_page_loads_its_own_version():
+    page = web.versioned((web.PAGE / "index.html").read_text(), "abc")
+    assert 'src="app.js?v=abc"' in page and 'href="style.css?v=abc"' in page

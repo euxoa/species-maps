@@ -75,6 +75,8 @@ const LINKS = {
   method: "https://github.com/euxoa/species-maps",
 };
 
+const VERSION = new URL(document.currentScript.src).searchParams.get("v");
+
 const $ = (id) => document.getElementById(id);
 const fold = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const link = (href, text) => `<a href="${href}">${text}</a>`;
@@ -345,7 +347,15 @@ async function load(url) {
 
 async function start() {
   const unzip = (r) => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  const [m, f] = await Promise.all([load("meta.json").then((r) => r.json()), load("fields.gz").then(unzip)]);
+  const [m, f] = await Promise.all([load(`meta.json?v=${VERSION}`).then((r) => r.json()), load(`fields.gz?v=${VERSION}`).then(unzip)]);
+  if (m.version !== VERSION) {
+    // The page is an old one from the browser's cache. Get the new one, but try only once for each version.
+    if (sessionStorage.getItem("tried") === m.version) throw new Error("old version, please reload");
+    sessionStorage.setItem("tried", m.version);
+    await fetch(location.pathname, { cache: "reload" });
+    location.reload();
+    return;
+  }
   meta = m;
   fields = new Uint8Array(f);
   // Each byte is the difference from the square before, within a map.
