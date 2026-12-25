@@ -18,6 +18,9 @@ const TEXT = {
     hint: "Osoita ruutua niin näet todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
     about: "Väri kertoo havaitsemisen todennäköisyydestä, ei lajin runsaudesta. Ruudut ovat 10 × 10 km (YKJ).",
     credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}.`,
+    groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat" },
+    trial: "Kokeilu: mukana on vasta osa lajeista. Pohjoisessa hyvin tutkittuja ruutuja on näistä ryhmistä vain muutama, joten kartat ovat siellä epävarmoja.",
+    elsewhere: (n) => `Muissa ryhmissä ${n} hakuun sopivaa lajia`,
     finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi",
   },
   sv: {
@@ -37,6 +40,9 @@ const TEXT = {
     hint: "Peka på en ruta för att se dess sannolikhet.", square: "Ruta", dot: "observerad, fast inte väntad",
     about: "Färgen visar sannolikheten för observation, inte artens talrikhet. Rutorna är 10 × 10 km (det finska enhetskoordinatsystemet, YKJ).",
     credits: (y, d, a) => `Observationer från åren ${y}: ${a.finbif}, nedladdade ${d}, ${a.cc}. Observationerna har sammanställts per ruta och kartorna beräknats ur dem med en modell, så kartorna är inte Artdatacentrets material som sådant. Namn: Artdatacentret och ${a.wikidata}. Finlands kontur: Statistikcentralen 2026, ${a.cc}. ${a.method}.`,
+    groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott" },
+    trial: "Ett försök: bara en del av arterna är med. I norr är bara några få rutor väl undersökta för dessa grupper, så där är kartorna osäkra.",
+    elsewhere: (n) => `${n} träffar i andra grupper`,
     finbif: "Finlands Artdatacenter", method: "Metod och kod",
   },
   en: {
@@ -56,6 +62,9 @@ const TEXT = {
     hint: "Point at a square to see its probability.", square: "Square", dot: "observed, though not expected",
     about: "The colour shows the probability of being recorded, not abundance. The squares are 10 × 10 km (Finnish uniform grid, YKJ).",
     credits: (y, d, a) => `Observations from ${y}: ${a.finbif}, downloaded ${d}, ${a.cc}. They have been gathered by square and the maps computed from them with a model, so the maps are not FinBIF data as such. Names: FinBIF and ${a.wikidata}. Outline of Finland: Statistics Finland 2026, ${a.cc}. ${a.method}.`,
+    groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", tortricoidea: "Tortricids", pyraloidea: "Pyralids" },
+    trial: "A trial: only some of the species are included. In the north, only a few squares have been searched well for these groups, so the maps are uncertain there.",
+    elsewhere: (n) => `${n} matching species in other groups`,
     finbif: "Finnish Biodiversity Information Facility", method: "Method and code",
   },
 };
@@ -71,7 +80,18 @@ const fold = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const link = (href, text) => `<a href="${href}">${text}</a>`;
 
 let meta, fields, colours, outline, squareAt, lang, listed = [];
-let year = "all", scrolled = 0;
+let year = "all", scrolled = 0, group;
+const TRIAL = ["tortricoidea", "pyraloidea"];
+
+// Thumbnails are drawn when they first come near the screen.
+const waiting = new WeakMap();
+const nearby = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    nearby.unobserve(target);
+    draw(target.firstChild, waiting.get(target), true);
+  }
+}, { rootMargin: "800px" });
 
 // Drawing
 
@@ -128,7 +148,8 @@ function makeTile(s) {
   a.className = "tile";
   a.href = `#${s.fit}`;
   a.innerHTML = '<canvas width="213" height="357" aria-hidden="true"></canvas><b></b><i></i>';
-  draw(a.firstChild, s, true);
+  waiting.set(a, s);
+  nearby.observe(a);
   relabel(a, s);
   return a;
 }
@@ -142,9 +163,28 @@ const SORTS = {
   place: (a, b) => (a.place ?? 1e9) - (b.place ?? 1e9),
 };
 
+const inGroup = (s, g) => g === "all" || s.groups.includes(g);
+
+function showGroups() {
+  $("groups").hidden = meta.groups.length < 2;
+  $("groups").replaceChildren(...[...meta.groups, "all"].map((g) => {
+    const b = document.createElement("button"), n = document.createElement("small");
+    n.textContent = meta.species.filter((s) => inGroup(s, g)).length;
+    b.append(`${TEXT[lang].groups[g]} `, n);
+    b.setAttribute("aria-pressed", g === group);
+    b.onclick = () => { group = g; showWall(); $("groups").querySelector("[aria-pressed=true]").focus(); };
+    return b;
+  }));
+}
+
 function showWall() {
   const words = fold($("search").value).split(/\s+/).filter(Boolean), sort = $("sort").value;
-  listed = meta.species.filter((s) => words.every((w) => s.text.includes(w))).sort(SORTS[sort]);
+  const found = meta.species.filter((s) => words.every((w) => s.text.includes(w)));
+  listed = found.filter((s) => inGroup(s, group)).sort(SORTS[sort]);
+  showGroups();
+  $("remark").textContent = TRIAL.includes(group) ? TEXT[lang].trial : "";
+  $("elsewhere").hidden = !words.length || found.length === listed.length;
+  $("elsewhere").textContent = TEXT[lang].elsewhere(found.length - listed.length);
   $("count").textContent = TEXT[lang].count(listed.length);
   const parts = [];
   let family, grid;
@@ -296,6 +336,8 @@ async function start() {
   }
   for (const b of document.querySelectorAll("[data-lang]")) b.onclick = () => setLanguage(b.dataset.lang);
   $("search").oninput = $("sort").onchange = showWall;
+  group = (current()?.groups ?? meta.groups)[0] ?? "all";
+  $("elsewhere").onclick = () => { group = "all"; showWall(); };
   $("map").onpointermove = $("map").onpointerdown = readSquare;
   addEventListener("hashchange", () => { year = "all"; show(); if (current()) scrollTo(0, 0); });
   addEventListener("resize", () => current() && drawLarge(current()));

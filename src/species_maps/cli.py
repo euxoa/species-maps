@@ -12,12 +12,13 @@ def main() -> None:
         ("fit", "fit the models of a project"),
         ("draw", "draw the maps of a fitted project"),
         ("all", "fit and draw"),
-        ("web", "make the web site of a fitted project"),
         ("test", "predict left-out squares with the model of a fitted project"),
     ):
         s = sub.add_parser(step, help=text)
         s.add_argument("project", choices=project.names())
         s.add_argument("--cores", type=int, default=8)
+    s = sub.add_parser("web", help="make a web site of fitted projects")
+    s.add_argument("project", nargs="+", choices=project.names())
     s = sub.add_parser("ingest", help="rebuild data/obs from data/raw")
     s.add_argument("source", nargs="*", metavar="SOURCE")
     s = sub.add_parser("fetch", help="download Lepidoptera records from laji.fi (needs LAJI_TOKEN)")
@@ -37,6 +38,10 @@ def main() -> None:
         from . import laji
 
         print(laji.fetch(a.first_year, a.last_year))
+    elif a.step == "web":
+        from . import web
+
+        print(web.build([project.load(name) for name in a.project]))
     elif a.step == "publish":
         from . import web
 
@@ -55,10 +60,6 @@ def main() -> None:
             print(fits.filter(~pl.col("status").is_in(["ok", "too few"])))
         if a.step in ("draw", "all"):
             print(f"{draw.draw(p)} maps in {p.map_dir}")
-        if a.step == "web":
-            from . import web
-
-            print(web.build(p))
         if a.step == "test":
             from . import heldout
 

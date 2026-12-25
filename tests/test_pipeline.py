@@ -195,3 +195,8 @@ def test_scientific_article_titles_are_not_common_names():
     assert names.swedish(w, {"Eilema"}) == "grå lavspinnare"
     w = {"name": "Issoria lathonia", "en": "Issoria lathonia", "common": "Queen of Spain Fritillary"}
     assert names.english(w, {"Issoria"}) == "queen of Spain fritillary"
+
+
+def test_groups_of_the_page_may_overlap():
+    assert web.groups("Nymphalidae", "lepidoptera-2026") == ["easy", "butterflies"]
+    assert web.groups("Tortricidae", "microlepidoptera-2026") == ["tortricoidea"]

@@ -14,7 +14,8 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     src/species_maps/      sources (raw -> obs), effort, model (assembles data), engine (the fits), spline, draw,
                            heldout (test on left-out squares), laji (download), grid (squares, sea, border), cli,
                            names (common names), web (site export)
-    web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself
+    web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself.
+                           Edit texts here (app.js), not in output/web, which is overwritten
     static/                small inputs in git: squares, coastal squares, border, taxa, names
     data/raw, obs, runs    gitignored: source files, cleaned observations, model input and output per project
     output/<project>/      gitignored: maps; output/web/ is the finished site
@@ -27,7 +28,8 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
     uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
-    uv run maps web lepidoptera-2026     # make the site in output/web; preview: server "web" in .claude/launch.json
+    uv run maps web lepidoptera-2026 microlepidoptera-2026   # make the site in output/web from fitted projects;
+                                         # preview: server "web" in .claude/launch.json
     uv run maps publish                  # push output/web to the branch gh-pages: https://euxoa.github.io/species-maps/
     LAJI_TOKEN=... uv run maps names     # update static/names_lepidoptera.csv
     LAJI_TOKEN=... uv run maps fetch 1990 2026
@@ -61,6 +63,11 @@ Fitting and drawing takes about a minute on 8 cores.
 - The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
 - laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
+- `microlepidoptera-2026` is a test: 150 of the 513 Tortricidae, Crambidae and Pyralidae with 10 squares or more, evenly
+  from rare to common. On left-out squares the maps beat a model with effort only for over 90% of the species. In the
+  best-searched squares they agree with what was found about as well as `lepidoptera-2026` does, but north of 7200
+  only 53 squares have 20 tortricids or more, and 14 have 20 pyraloids.
+- Groups on the page (`GROUPS` in web.py) are families or projects and may overlap; their names are in web/app.js.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.
 - Shades are on a fixed scale, p = 0 to 1. The old maps stretched the scale for each species, so some look darker.

@@ -40,6 +40,7 @@ class Project:
     skip: list[str] = field(default_factory=list)  # species drawn as dots only
     two_year: list[str] = field(default_factory=list)  # also mapped by even and odd years
     species: list[str] | None = None  # None: all
+    book_names: dict[str, str] = field(default_factory=dict)  # species -> its name in the book
     effort: Effort = field(default_factory=Effort)
     draw: Draw = field(default_factory=Draw)
 
@@ -63,5 +64,6 @@ def load(name: str) -> Project:
     if (table := PROJECTS / f"{c.pop('species_list', name)}.csv").exists():
         d = pl.read_csv(table)
         c["species"] = d["species"].to_list()
+        c["book_names"] = dict(d.select("species", "book_name").iter_rows())
         c["two_year"] = d.filter(pl.col("two_year") == 1)["species"].to_list()
     return Project(name=name, **c)
