@@ -11,9 +11,8 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
 
     projects/<name>.toml   one per map set: source, years, effort model, drawing; <name>.csv lists its species
                            (or species_list = "<other project>")
-    src/species_maps/      sources (raw -> obs), effort, model (assembles data, calls R), draw, laji (download),
-                           grid (squares, sea, border), cli
-    r/gam.R                the mgcv fits, nothing else
+    src/species_maps/      sources (raw -> obs), effort, model (assembles data), engine (the fits), spline, draw,
+                           heldout (test on left-out squares), laji (download), grid (squares, sea, border), cli
     static/                small inputs in git: squares, coastal squares, border, taxa
     data/raw, obs, runs    gitignored: source files, cleaned observations, model input and output per project
     output/<project>/      gitignored: maps
@@ -24,11 +23,12 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
 ## Commands
 
     uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
+    uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
     LAJI_TOKEN=... uv run maps fetch 1990 2026
     uv run pytest && uv run ruff check && uv run ruff format
 
-R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 cores.
+Fitting and drawing takes about a minute on 8 cores.
 
 ## Design
 
@@ -36,7 +36,8 @@ R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 c
   `grid`, writes `fields` and `fits`, and gets drawing and comparison for free.
 - Try new ideas in `experiments/<idea>/`, reading from `data/`. When one works, move it into the package and delete
   the experiment; when it does not, write the lesson into IDEAS.md and delete it.
-- Maps need not reproduce to the digit, but changes to the method should be compared with previous `fields`.
+- Maps need not reproduce to the digit, but changes to the method should be compared with previous `fields` and with
+  `maps test`. That does not test the expected effort: for it, compare with the best-searched squares (METHOD.md, 10).
 
 ## Facts that are easy to get wrong
 
@@ -49,15 +50,18 @@ R needs only `mgcv` and `arrow`. Fitting and drawing takes 1 to 5 minutes on 8 c
   a few squares (665:330, 666:315, 679:344) have lost most of their records of those years and others have gained.
   Species keep nearly all their squares over 2000 to 2022.
 - `lepidoptera-2026` is the 2024 list on that download, years 2000 to 2026. Against `lepidoptera-2024` the fields
-  correlate 0.993 (median). The data changes at laji.fi alone do little (0.998); the three new years raise spreading
+  correlate 0.992 (median). The data changes at laji.fi alone do little (0.998); the three new years raise spreading
   species most (Araschnia levana, Limenitis populi, L. camilla, Apatura). Species with some ten squares or fewer are
   unstable: their maps can change a lot with one new square.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.
 - Shades are on a fixed scale, p = 0 to 1. The old maps stretched the scale for each species, so some look darker.
-- Compared with the old results in 2026: 2024 fields correlate 0.998 (median) and are up to 0.11 lower for some
-  night-flying species, mainly from the different LDA implementation; the 2017 and 2014 maps look the same as before.
+- The mgcv model (tag `as-printed`) was replaced on 2026-12-25 by one with shared priors, an effort curve and a new
+  expected effort. Fields correlate 0.92 to 0.97 (median, by project) with the earlier ones. Common Lepidoptera are
+  darker from 7000 northwards, by 0.15 to 0.25 on average; caddisflies are a little paler everywhere.
+- The mgcv model against the still older results: 2024 fields correlated 0.998 (median) and were up to 0.11 lower for
+  some night-flying species, mainly from the different LDA implementation; the 2017 and 2014 maps looked the same.
 - Even and odd year maps use the effort of all years, as in the old code.
 
 ## History

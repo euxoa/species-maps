@@ -21,7 +21,6 @@ two_year = [
 ]
 
 [effort]
-diversity = "smooth"
 borrow = { old-macros = "other-macros" }
 
 [draw]

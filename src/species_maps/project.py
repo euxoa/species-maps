@@ -16,7 +16,6 @@ from .paths import OUTPUT, PROJECTS, RUNS
 class Effort:
     method: str = "count"  # "count": species seen in the square, within grp. "topics": see effort.py
     topics: int = 3
-    diversity: str = "linear"  # trend of species richness: "linear" or "smooth"
     borrow: dict[str, str] = field(default_factory=dict)  # grp -> grp whose effort it uses
 
 

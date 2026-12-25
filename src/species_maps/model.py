@@ -1,16 +1,12 @@
 """Fit a project: observations -> occurrence fields.
 
-Everything passes through parquet files in data/runs/<project>/, so that the engine (now mgcv,
-r/gam.R) can be replaced by anything that reads train and grid and writes fields and fits.
+Everything passes through parquet files in data/runs/<project>/, so that engine.py can be replaced
+by anything that reads train and grid and writes fields and fits.
 """
-
-import os
-import subprocess
 
 import polars as pl
 
-from . import effort, grid, sources
-from .paths import R_SCRIPT
+from . import effort, engine, grid, sources
 from .project import Project
 
 SEA = "_sea"
@@ -50,13 +46,15 @@ def presences(d: pl.DataFrame, t: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def run_r(*args) -> None:
-    env = os.environ | {"OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}
-    subprocess.run(["Rscript", str(R_SCRIPT), *map(str, args)], check=True, env=env)
-
-
 def fit(p: Project, cores: int = 8) -> pl.DataFrame:
     """Fit all maps of a project; returns the diagnostics."""
+    t = prepare(p)
+    engine.run(p.run_dir, t.filter(pl.col("parity") == "all")["fit"].to_list(), p.min_squares, cores)
+    return pl.read_parquet(p.run_dir / "fits.parquet")
+
+
+def prepare(p: Project) -> pl.DataFrame:
+    """Write the input of the engine; returns the targets."""
     d = sources.load(p.obs)
     if p.years:
         d = d.filter(pl.col("year").is_between(*p.years))
@@ -68,12 +66,11 @@ def fit(p: Project, cores: int = 8) -> pl.DataFrame:
     squares = grid.prediction_squares(d)
     share = effort.shares(d, p.effort.method, p.effort.topics, p.effort.borrow)
     seen = effort.seen(d, share, p.effort.borrow)
+    expected = effort.full_lists(d, share, p.effort.borrow, squares)
     save(t, "targets")
-    save(squares, "squares")
     save(share, "shares")
     save(seen, "effort_seen")
-    run_r("effort", run, p.effort.diversity)
-    expected = pl.read_parquet(run / "effort_grid.parquet")
+    save(expected, "effort_grid")
 
     mix = t.select("fit", "grp").join(share, on="grp")
     per_fit = lambda frame, value: (
@@ -83,26 +80,30 @@ def fit(p: Project, cores: int = 8) -> pl.DataFrame:
         .sort("fit", *KEYS)
     )
     seen_at = presences(d, t).with_columns(obs=pl.lit(1, pl.Int32))
+    itself = (
+        t.join(effort.own(share, p.effort.borrow), on="grp")
+        .join(d.select("species", *KEYS).unique(), on="species")
+        .select("fit", *KEYS, "own")
+    )
     train = (
         per_fit(seen, "count")
-        .filter(pl.col("effort") > 0)
+        .join(itself, on=["fit", *KEYS], how="left")
+        .with_columns(effort=pl.col("effort") - pl.col("own").fill_null(0))
+        .filter(pl.col("effort") > 1e-9)
         .join(seen_at, on=["fit", *KEYS], how="left")
-        .with_columns(pl.col("obs").fill_null(0))
+        .select("fit", *KEYS, "effort", pl.col("obs").fill_null(0))
         .filter(~pl.col("fit").is_in([s.replace(" ", "_") for s in p.skip]))
     )
     pred = per_fit(expected, "expected").filter(pl.col("fit").is_in(train["fit"].unique().implode()))
     if p.sea != "keep":
         sea = grid.sea_squares(keep_aland=p.sea == "fade")
-        cols = ["fit", *KEYS, "effort", "obs"]
         sea_train = sea.select(fit=pl.lit(SEA), n="n", e="e", effort=pl.lit(1.0), obs="sea")
         sea_grid = squares.select(fit=pl.lit(SEA), n="n", e="e", effort=pl.lit(1.0))
-        train = pl.concat([train.select(cols), sea_train.select(cols)])
-        pred = pl.concat([pred, sea_grid])
+        train, pred = pl.concat([train, sea_train]), pl.concat([pred, sea_grid])
     save(train, "train")
     save(pred, "grid")
     save(seen_at.select("fit", *KEYS), "seen")
-    run_r("occurrence", run, p.min_squares, cores)
-    return pl.read_parquet(run / "fits.parquet")
+    return t
 
 
 def fields(p: Project) -> pl.DataFrame:

@@ -5,8 +5,8 @@ observations and corrected for where people look. The maps have been made for bo
 
 ## Books
 
-The maps were made for these books. The code has been rewritten since, so maps made with it now are very close to the
-printed ones but not identical.
+The maps were made for these books. The method has been improved since, so maps made now differ from the printed ones,
+most in the north. The git tag `as-printed` has the code whose maps are very close to the printed ones.
 
 - Kimmo Silvonen, Morten Top-Jensen and Michael Fibiger: *Suomen päivä- ja yöperhoset: maastokäsikirja* (A field guide
   to the butterflies and moths of Finland). Bugbook Publishing, 2014. Map set `macrolepidoptera-2014`.
@@ -24,8 +24,9 @@ have been searched, so raw dots show observers as much as species.
 1. **Effort.** The number of species recorded in a square tells how well it has been searched. Butterfly watchers and
    moth trappers cover different squares, so with all Lepidoptera, species of similar families count more.
 2. **Occurrence.** For each species, a statistical model estimates how the chance of being recorded depends on place,
-   as a smooth surface over the map, and on effort.
-3. **Prediction.** The map is drawn as if every square had been searched well.
+   as a smooth surface over the map, and on effort. What is usual for all species helps with the rare ones.
+3. **Prediction.** The map is drawn as if every square had been searched well. How many species that means in each part
+   of the country is learnt from squares where the search has been nearly complete.
 4. **Drawing.** Shading shows the estimated probability. Dots are observations where the model did not expect
    them, or all observations if there are too few for a model.
 
@@ -35,7 +36,7 @@ The shading is therefore the probability of being recorded in a well-searched sq
 
 ## Use
 
-Needs [uv](https://docs.astral.sh/uv/), and R with the packages `mgcv` and `arrow`.
+Needs [uv](https://docs.astral.sh/uv/).
 
 The observations are not included. Those of Lepidoptera come from the Finnish Biodiversity Information Facility,
 [laji.fi](https://laji.fi). With an access token (see `src/species_maps/laji.py`), download them and make the maps:

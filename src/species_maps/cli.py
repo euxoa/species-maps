@@ -12,6 +12,7 @@ def main() -> None:
         ("fit", "fit the models of a project"),
         ("draw", "draw the maps of a fitted project"),
         ("all", "fit and draw"),
+        ("test", "predict left-out squares with the model of a fitted project"),
     ):
         s = sub.add_parser(step, help=text)
         s.add_argument("project", choices=project.names())
@@ -43,3 +44,9 @@ def main() -> None:
             print(fits.filter(~pl.col("status").is_in(["ok", "too few"])))
         if a.step in ("draw", "all"):
             print(f"{draw.draw(p)} maps in {p.map_dir}")
+        if a.step == "test":
+            from . import heldout
+
+            left_out = heldout.predictions(p, a.cores)
+            left_out.write_parquet(p.run_dir / "heldout.parquet")
+            print(heldout.by_size(heldout.loss(left_out)))

@@ -1,9 +1,10 @@
-"""Checks that need neither the data directory nor R."""
+"""Checks that do not need the data directory."""
 
+import numpy as np
 import polars as pl
 import pytest
 
-from species_maps import draw, effort, grid, laji, model, project, sources
+from species_maps import draw, effort, engine, grid, heldout, laji, model, project, sources, spline
 
 D = pl.DataFrame(
     {
@@ -105,3 +106,64 @@ def test_species_list_of_another_project():
     old, new = project.load("lepidoptera-2024"), project.load("lepidoptera-2026")
     assert new.species == old.species and new.two_year == old.two_year
     assert len(new.species) == 266
+
+
+def test_own_record_is_what_the_species_adds():
+    share = effort.shares(D, "count", 0, {"g": "f"})
+    assert dict(effort.own(share, {"g": "f"}).iter_rows()) == {"f": 1, "g": 0}
+
+
+def test_full_lists_find_the_trend_of_complete_squares():
+    # Squares on two latitudes with 40 and 20 species, all seen every year, and beginnings of lists elsewhere.
+    rows = [
+        (f"s{k}", "f", n, e, year, 1)
+        for n, e, size, years in [(670, 330, 40, 5), (670, 340, 40, 5), (770, 330, 20, 5), (770, 340, 20, 5)]
+        + [(700 + i, 335, 3, 1) for i in range(9)]
+        for k in range(size)
+        for year in range(2000, 2000 + years)
+    ]
+    d = pl.DataFrame(rows, schema=D.schema, orient="row")
+    squares = pl.DataFrame(
+        {"n": [670, 720, 770], "e": [330, 335, 340]}, schema={"n": pl.Int32, "e": pl.Int32}
+    )
+    full = effort.full_lists(d, effort.shares(d, "count", 0, {}), {}, squares)
+    assert full["expected"].to_list() == pytest.approx([40, 800**0.5, 20])
+
+
+SQUARES = pl.DataFrame(
+    [(n, e) for n in range(660, 700) for e in range(320, 340)], schema=["n", "e"], orient="row"
+)
+
+
+def test_spline_bends_and_leaves_the_plane_out():
+    Z, plane = spline.basis(SQUARES, k=30)
+    assert Z.shape == (800, 27) and plane.shape == (800, 2)
+    assert np.abs(plane.T @ Z).max() < 1e-6 and np.abs(Z.sum(axis=0)).max() < 1e-6
+
+
+def test_model_recovers_range_and_effort():
+    rng = np.random.default_rng(0)
+    Z, plane = spline.basis(SQUARES, k=30)
+    E = rng.lognormal(3, 1, 800)
+    logit = -4 - 3 * plane[:, 0] + 1.5 * np.log(E)
+    y = (rng.random(800) < 1 / (1 + np.exp(-logit))).astype(float)
+    F = engine.columns(E, plane)
+    p = engine.predict(engine.fit_map(Z, F, y, engine.Prior.vague(engine.LEARNT)), Z, F)
+    assert np.abs(p - 1 / (1 + np.exp(-logit))).mean() < 0.05
+
+
+def test_prior_keeps_a_species_with_few_squares_sane():
+    Z, plane = spline.basis(SQUARES, k=30)
+    y = np.zeros(800)
+    y[[5, 6, 25, 26]] = 1
+    F = engine.columns(np.full(800, 20.0) + np.arange(800) % 7, plane)
+    f = engine.fit_map(Z, F, y, engine.Prior.vague(engine.LEARNT))
+    assert f.converged and np.abs(f.g[:3]).max() < 6
+
+
+def test_folds_keep_blocks_together():
+    f = SQUARES.with_columns(
+        fold=pl.Series(heldout.folds(SQUARES)), block=pl.struct(pl.col("n") // 5, pl.col("e") // 5)
+    )
+    assert f.group_by("block").agg(pl.col("fold").n_unique())["fold"].max() == 1
+    assert f["fold"].n_unique() == heldout.FOLDS
