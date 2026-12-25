@@ -3,7 +3,7 @@
 const TEXT = {
   fi: {
     title: "Suomen perhosten levinneisyyskartat",
-    lead: "Kartat on arvioitu havainnoista tilastollisella mallilla, joka ottaa huomioon, että eri alueita on tutkittu eri verran. Mitä tummempi vihreä, sitä todennäköisemmin laji löytyy hyvin tutkitusta ruudusta.",
+    lead: "Kartat on arvioitu havainnoista tilastollisella mallilla, joka ottaa huomioon havaintoaktiviteetin alueellisen vaihtelun. Mitä tummempi vihreä, sitä todennäköisemmin laji löytyy hyvin tutkitusta ruudusta.",
     search: "Hae nimellä tai heimolla", sort: "Järjestys", byOrder: "Systemaattinen", byName: "Aakkosellinen",
     byRange: "Laajimmalle levinneet ensin", byLikeness: "Samannäköiset kartat vierekkäin",
     count: (n) => `${n} lajia`, none: "Yhtään lajia ei löytynyt. Kokeile lyhyempää hakua.", back: "Kaikki lajit",
@@ -15,7 +15,7 @@ const TEXT = {
     few: "Havaintoja on vähän, joten kartta on epävarma: yksikin uusi ruutu voi muuttaa sitä paljon.",
     raw: "Havaintoja on liian vähän mallille. Pisteet ovat kaikki ruudut, joissa laji on havaittu.",
     laji: "Laji Lajitietokeskuksessa", alike: "Samannäköisiä karttoja",
-    hint: "Osoita ruutua, niin näet sen todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
+    hint: "Osoita ruutua niin näet todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
     about: "Väri kertoo havaitsemisen todennäköisyydestä, ei lajin runsaudesta. Ruudut ovat 10 × 10 km (YKJ).",
     credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}.`,
     finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi",
