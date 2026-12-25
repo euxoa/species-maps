@@ -24,6 +24,7 @@ def main() -> None:
     s.add_argument("first_year", type=int)
     s.add_argument("last_year", type=int)
     sub.add_parser("names", help="update common names from laji.fi (needs LAJI_TOKEN) and Wikidata")
+    sub.add_parser("publish", help="put the web site made with `web` on GitHub Pages")
     a = ap.parse_args()
 
     if a.step == "ingest":
@@ -36,6 +37,10 @@ def main() -> None:
         from . import laji
 
         print(laji.fetch(a.first_year, a.last_year))
+    elif a.step == "publish":
+        from . import web
+
+        print(web.publish())
     elif a.step == "names":
         from . import names
 

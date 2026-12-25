@@ -28,6 +28,7 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
     uv run maps web lepidoptera-2026     # make the site in output/web; preview: server "web" in .claude/launch.json
+    uv run maps publish                  # push output/web to the branch gh-pages: https://euxoa.github.io/species-maps/
     LAJI_TOKEN=... uv run maps names     # update static/names_lepidoptera.csv
     LAJI_TOKEN=... uv run maps fetch 1990 2026
     uv run pytest && uv run ruff check && uv run ruff format

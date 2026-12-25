@@ -8,7 +8,10 @@ The browser draws the maps. No server is needed, only something that serves file
 
 import gzip
 import json
+import os
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +35,29 @@ def build(p: Project) -> Path:
     (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     (OUT / "fields.gz").write_bytes(gzip.compress(fields.tobytes(), mtime=0))
     return OUT
+
+
+def publish() -> str:
+    """Push output/web as the only commit of the branch gh-pages, which GitHub Pages serves.
+
+    The working tree and the index of this repo are not touched.
+    """
+    if not (OUT / "index.html").exists():
+        raise SystemExit("no site yet: run `maps web <project>`")
+    (OUT / ".nojekyll").touch()  # serve the files as they are
+    with tempfile.TemporaryDirectory() as tmp:
+        env = os.environ | {"GIT_INDEX_FILE": f"{tmp}/index"}
+
+        def git(*args: str) -> str:
+            r = subprocess.run(
+                ["git", *args], cwd=ROOT, env=env, check=True, stdout=subprocess.PIPE, text=True
+            )
+            return r.stdout.strip()
+
+        git(f"--work-tree={OUT}", "add", "--all", "--force", str(OUT))
+        commit = git("commit-tree", git("write-tree"), "-m", "The web site, made with `maps web`")
+        git("push", "--quiet", "--force", "origin", f"{commit}:refs/heads/gh-pages")
+    return commit
 
 
 def data(p: Project) -> tuple[dict, np.ndarray]:
