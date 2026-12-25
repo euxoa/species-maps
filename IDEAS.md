@@ -28,8 +28,8 @@ to the south-east of Finland. Needs daily records, so another download than the 
 **More on the web site.** Click a square to list its species by probability; compare two species or two map sets; show
 all recorded squares, not only the surprising ones; the other map sets.
 
-**More species.** Noctuidae and Geometridae have the most records of all, and would be groups on the page. The page loads
-all surfaces at once, about 1.5 kB for each species: fine up to a thousand or two.
+**More species.** The other micros: Gelechiidae, Depressariidae and Gracillariidae have the most records. The page loads all
+surfaces at once, about 1 kB for each species, 1.5 MB now.
 
 ## Tried and left out
 

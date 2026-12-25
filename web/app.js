@@ -18,7 +18,7 @@ const TEXT = {
     hint: "Osoita ruutua niin näet todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
     about: "Väri kertoo havaitsemisen todennäköisyydestä, ei lajin runsaudesta. Ruudut ovat 10 × 10 km (YKJ).",
     credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat" },
+    groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", owlets: "Yökköset", geometers: "Mittarit", others: "Muut suurperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat" },
     micros: "Mukana ovat lajit, jotka on havaittu vähintään kymmenessä ruudussa. Pohjoisessa hyvin tutkittuja ruutuja on näistä ryhmistä vain muutama, joten kartat ovat siellä epävarmoja.",
     elsewhere: (n) => `Muissa ryhmissä ${n} hakuun sopivaa lajia`,
     finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi",
@@ -40,7 +40,7 @@ const TEXT = {
     hint: "Peka på en ruta för att se dess sannolikhet.", square: "Ruta", dot: "observerad, fast inte väntad",
     about: "Färgen visar sannolikheten för observation, inte artens talrikhet. Rutorna är 10 × 10 km (det finska enhetskoordinatsystemet, YKJ).",
     credits: (y, d, a) => `Observationer från åren ${y}: ${a.finbif}, nedladdade ${d}, ${a.cc}. Observationerna har sammanställts per ruta och kartorna beräknats ur dem med en modell, så kartorna är inte Artdatacentrets material som sådant. Namn: Artdatacentret och ${a.wikidata}. Finlands kontur: Statistikcentralen 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott" },
+    groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", owlets: "Nattflyn", geometers: "Mätare", others: "Övriga storfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott" },
     micros: "Här finns de arter som har observerats i minst tio rutor. I norr är bara några få rutor väl undersökta för dessa grupper, så där är kartorna osäkra.",
     elsewhere: (n) => `${n} träffar i andra grupper`,
     finbif: "Finlands Artdatacenter", method: "Metod och kod",
@@ -62,7 +62,7 @@ const TEXT = {
     hint: "Point at a square to see its probability.", square: "Square", dot: "observed, though not expected",
     about: "The colour shows the probability of being recorded, not abundance. The squares are 10 × 10 km (Finnish uniform grid, YKJ).",
     credits: (y, d, a) => `Observations from ${y}: ${a.finbif}, downloaded ${d}, ${a.cc}. They have been gathered by square and the maps computed from them with a model, so the maps are not FinBIF data as such. Names: FinBIF and ${a.wikidata}. Outline of Finland: Statistics Finland 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", tortricoidea: "Tortricids", pyraloidea: "Pyralids" },
+    groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", owlets: "Owlet moths", geometers: "Geometers", others: "Other macros", tortricoidea: "Tortricids", pyraloidea: "Pyralids" },
     micros: "These are the species observed in at least ten squares. In the north, only a few squares have been searched well for these groups, so the maps are uncertain there.",
     elsewhere: (n) => `${n} matching species in other groups`,
     finbif: "Finnish Biodiversity Information Facility", method: "Method and code",
@@ -215,6 +215,29 @@ function showWall() {
 const current = () => meta.species.find((s) => s.fit === decodeURIComponent(location.hash.slice(1)));
 const shown = (s) => (year === "all" ? s : s.years[year]);
 
+function alike(s, g) {
+  // The six maps of the group with the smallest squared difference of shades, relative to how dark the two maps are:
+  // otherwise all nearly white maps would be alike.
+  if (s.field === null) return [];
+  const k = meta.squares.length, shade = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** meta.gamma);
+  const difference = (o) => {
+    let ab = 0, aa = 1e-9, bb = 1e-9;
+    for (let i = 0, p = s.field * k, q = o.field * k; i < k; i++) {
+      const a = shade[fields[p + i]], b = shade[fields[q + i]];
+      ab += a * b;
+      aa += a * a;
+      bb += b * b;
+    }
+    return (aa + bb - 2 * ab) / Math.sqrt(aa * bb);
+  };
+  return meta.species
+    .filter((o) => o !== s && o.field !== null && inGroup(o, g))
+    .map((o) => [difference(o), o])
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, 6)
+    .map((x) => x[1]);
+}
+
 function drawLarge(s) {
   const canvas = $("map"), width = canvas.clientWidth * devicePixelRatio;
   canvas.width = Math.round(width);
@@ -247,8 +270,10 @@ function showSpecies(s) {
     ? t.raw
     : [map.seen <= meta.few && t.few, map.dots.length && t.dots].filter(Boolean).join(" ");
   $("laji").href = `https://laji.fi/${{ fi: "", sv: "sv/", en: "en/" }[lang]}taxon/${s.mx}`;
-  $("alikes").hidden = !s.alike;
-  $("alikes").lastElementChild.replaceChildren(...(s.alike || []).map((i) => makeTile(meta.species[i])));
+  const g = inGroup(s, group) ? group : "all", similar = alike(s, g);
+  $("alikes").hidden = !similar.length;
+  $("alikes").firstElementChild.textContent = g === "all" ? t.alike : `${t.alike}: ${t.groups[g].toLowerCase()}`;
+  $("alikes").lastElementChild.replaceChildren(...similar.map(makeTile));
   $("readout").textContent = fitted ? t.hint : "";
   $("map").setAttribute("aria-label", common(s));
   const i = listed.indexOf(s);
@@ -323,6 +348,8 @@ async function start() {
   const [m, f] = await Promise.all([load("meta.json").then((r) => r.json()), load("fields.gz").then(unzip)]);
   meta = m;
   fields = new Uint8Array(f);
+  // Each byte is the difference from the square before, within a map.
+  for (let i = 0; i < fields.length; i++) if (i % meta.squares.length) fields[i] += fields[i - 1];
   colours = makeColours(meta.gamma);
   outline = new Path2D();
   for (const ring of meta.border) ring.forEach(([e, n], i) => (i ? outline.lineTo(e, n) : outline.moveTo(e, n)));

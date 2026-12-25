@@ -28,8 +28,8 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
     uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
-    uv run maps web lepidoptera-2026 microlepidoptera-2026   # make the site in output/web from fitted projects;
-                                         # preview: server "web" in .claude/launch.json
+    # make the site in output/web from fitted projects; preview: server "web" in .claude/launch.json
+    uv run maps web lepidoptera-2026 macrolepidoptera-2026 microlepidoptera-2026
     uv run maps publish                  # push output/web to the branch gh-pages: https://euxoa.github.io/species-maps/
     LAJI_TOKEN=... uv run maps names     # update static/names_lepidoptera.csv
     LAJI_TOKEN=... uv run maps fetch 1990 2026
@@ -63,6 +63,11 @@ Fitting and drawing takes about a minute on 8 cores.
 - The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
 - laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
+- `macrolepidoptera-2026` has all other macros, also those with one record: Noctuidae, Geometridae, the 46 Erebidae that
+  used to be noctuids (Catocala, Hypena, Herminia...), and Hepialidae, Cossidae, Zygaenidae, Sesiidae, Limacodidae and
+  Uraniidae. Psychidae are left out. The group "owlets" on the page is Noctuidae with those Erebidae.
+- Two-year species there are those of `macrolepidoptera-2014` (Xestia fennica is now X. rhaetica, Elophos vittaria is
+  Yezognophos vittaria), and Lasionycta skraelingia and Polia lamuta, which are clear in the data.
 - `microlepidoptera-2026` has the 513 Tortricidae, Crambidae and Pyralidae with 10 squares or more. On left-out squares
   93% of the maps beat a model with effort only. In the best-searched squares they agree with what was found about as
   well as `lepidoptera-2026` does, but north of 7200 only 53 squares have 20 tortricids or more, and 14 have 20

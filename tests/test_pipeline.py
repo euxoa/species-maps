@@ -182,10 +182,9 @@ def test_folds_keep_blocks_together():
     assert f["fold"].n_unique() == heldout.FOLDS
 
 
-def test_similar_maps_find_each_other():
+def test_similar_maps_are_placed_side_by_side():
     south, north = np.array([1.0, 1, 0, 0]), np.array([0.0, 0, 1, 1])
-    alike, place = web.similarity(np.array([south, north, south * 0.9, north * 0.9]))
-    assert alike[:, 0].tolist() == [2, 3, 0, 1]
+    place = web.likeness_order(np.array([south, north, south * 0.9, north * 0.9]))
     assert abs(place[0] - place[2]) == abs(place[1] - place[3]) == 1
 
 
@@ -199,4 +198,6 @@ def test_scientific_article_titles_are_not_common_names():
 
 def test_groups_of_the_page_may_overlap():
     assert web.groups("Nymphalidae", "lepidoptera-2026") == ["easy", "butterflies"]
+    assert web.groups("Erebidae", "lepidoptera-2026") == ["easy"]
+    assert web.groups("Erebidae", "macrolepidoptera-2026") == ["owlets"]
     assert web.groups("Tortricidae", "microlepidoptera-2026") == ["tortricoidea"]

@@ -1,0 +1,15 @@
+# All species of the families traditionally called Macrolepidoptera that are not in lepidoptera-2024.csv: Noctuidae,
+# Geometridae, the Erebidae that used to be noctuids, and Hepialidae, Cossidae, Zygaenidae, Sesiidae, Limacodidae and
+# Uraniidae. Psychidae are left out.
+title = "Other Macrolepidoptera, data to 2026"
+obs = "laji_latest"
+years = [2000, 2026]
+
+[effort]
+method = "topics"
+topics = 3
+
+[draw]
+formats = ["pdf"]
+border = ""
+dots = [2.0, 3.3]

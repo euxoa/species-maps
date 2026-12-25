@@ -1,7 +1,8 @@
 """A web site of fitted projects: the page in web/ and two data files, in output/web/.
 
-meta.json    squares, outline, and for each species its names, dots and look-alikes
-fields.gz    one byte per square, p * 255, map after map in the order of `field` in meta.json
+meta.json    squares, outline, and for each species its names, groups and dots
+fields.gz    one byte per square, map after map in the order of `field` in meta.json: p * 255, as the
+             difference from the square before (modulo 256), which compresses better
 
 The browser draws the maps. No server is needed, only something that serves files.
 """
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 from scipy.cluster.hierarchy import leaves_list, linkage
-from scipy.spatial.distance import pdist, squareform
+from scipy.spatial.distance import pdist
 
 from . import draw, grid, model, names
 from .paths import OUTPUT, RAW, ROOT, STATIC
@@ -25,10 +26,13 @@ from .project import Project
 
 PAGE = ROOT / "web"
 OUT = OUTPUT / "web"
-ALIKE = 6
-GROUPS = {  # families or projects; the texts are in web/app.js
+GROUPS = {  # families, projects or "family project"; the texts are in web/app.js
     "easy": ["lepidoptera-2026"],
     "butterflies": ["Papilionidae", "Hesperiidae", "Pieridae", "Nymphalidae", "Lycaenidae"],
+    "owlets": ["Noctuidae", "Erebidae macrolepidoptera-2026"],  # Noctuidae in the old sense
+    "geometers": ["Geometridae"],
+    "others": ["Hepialidae", "Cossidae", "Limacodidae", "Zygaenidae", "Sesiidae", "Uraniidae"]
+    + ["Sphingidae macrolepidoptera-2026"],
     "tortricoidea": ["Tortricidae"],
     "pyraloidea": ["Pyralidae", "Crambidae"],
 }
@@ -85,8 +89,7 @@ def data(projects: list[Project]) -> tuple[dict, np.ndarray]:
 
     t = pl.concat(species(p) for p in projects).sort("order", "fit")
     main = [k for k in t["fit"] if k in at]
-    alike, order = similarity(P[[at[k] for k in main]] ** draw.GAMMA)
-    row = {k: i for i, k in enumerate(t["fit"])}
+    order = likeness_order(P[[at[k] for k in main]] ** draw.GAMMA)
     place = {k: i for i, k in enumerate(main)}
     out = []
     for r in t.iter_rows(named=True):
@@ -95,8 +98,7 @@ def data(projects: list[Project]) -> tuple[dict, np.ndarray]:
         s["also"] = sorted({r["species"], r["book_name"]} - {r["name"], None})
         s["groups"] = groups(r["family"], r["project"])
         if fit in place:
-            i = place[fit]
-            s |= {"alike": [row[main[j]] for j in alike[i]], "place": int(order[i])}
+            s["place"] = int(order[place[fit]])
             s["mean"] = round(float(P[at[fit]].mean()), 4)
         years = {k: one_map(fit + x) for k, x in (("even", "_0"), ("odd", "_1")) if fit + x in seen}
         out.append(s | ({"years": years} if years else {}))
@@ -117,30 +119,35 @@ def data(projects: list[Project]) -> tuple[dict, np.ndarray]:
         "groups": [g for g in GROUPS if any(g in s["groups"] for s in out)],
         "species": out,
     }
-    return meta, np.rint(P * 255).astype(np.uint8)
+    return meta, np.diff(np.rint(P * 255).astype(np.uint8), axis=1, prepend=np.uint8(0))
 
 
 def groups(family: str, project: str) -> list[str]:
     """The groups of the selector on the page that a species belongs to. They may overlap."""
-    return [g for g, members in GROUPS.items() if family in members or project in members]
+    return [g for g, members in GROUPS.items() if {family, project, f"{family} {project}"} & set(members)]
 
 
 def species(p: Project) -> pl.DataFrame:
     """The species of a project, with their names."""
     t = pl.read_parquet(p.run_dir / "targets.parquet").filter(pl.col("parity") == "all")
-    ids = pl.read_csv(STATIC / "taxa_lepidoptera.csv").select("species", "mx")
+    now = pl.read_csv(names.PATH)
+    ids = pl.concat(
+        [
+            pl.read_csv(STATIC / "taxa_lepidoptera.csv").select("species", "mx"),
+            now.select("mx", species="name").select("species", "mx"),
+        ]
+    ).unique("species", keep="first")
     book = pl.col("species").replace_strict(p.book_names, default=None, return_dtype=pl.String)
     return (
         t.select("fit", "species", project=pl.lit(p.name), book_name=book)
         .join(ids, on="species")
-        .join(pl.read_csv(names.PATH), on="mx")
+        .join(now, on="mx")
     )
 
 
-def similarity(shades: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """For each map its look-alikes, and its place in an order where neighbours look alike."""
-    d = pdist(shades)
-    D = squareform(d)
-    np.fill_diagonal(D, np.inf)
-    place = np.argsort(leaves_list(linkage(d, "average", optimal_ordering=True)))
-    return np.argsort(D, axis=1)[:, :ALIKE], place
+def likeness_order(shades: np.ndarray) -> np.ndarray:
+    """The place of each map in an order where neighbours look alike, by the measure of alike() in web/app.js."""
+    size = np.sqrt((shades**2).sum(axis=1)) + 1e-9
+    i, j = np.triu_indices(len(shades), 1)
+    d = pdist(shades, "sqeuclidean") / (size[i] * size[j])
+    return np.argsort(leaves_list(linkage(d, "average", optimal_ordering=True)))
