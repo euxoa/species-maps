@@ -12,6 +12,7 @@ def main() -> None:
         ("fit", "fit the models of a project"),
         ("draw", "draw the maps of a fitted project"),
         ("all", "fit and draw"),
+        ("web", "make the web site of a fitted project"),
         ("test", "predict left-out squares with the model of a fitted project"),
     ):
         s = sub.add_parser(step, help=text)
@@ -22,6 +23,7 @@ def main() -> None:
     s = sub.add_parser("fetch", help="download Lepidoptera records from laji.fi (needs LAJI_TOKEN)")
     s.add_argument("first_year", type=int)
     s.add_argument("last_year", type=int)
+    sub.add_parser("names", help="update common names from laji.fi (needs LAJI_TOKEN) and Wikidata")
     a = ap.parse_args()
 
     if a.step == "ingest":
@@ -34,6 +36,10 @@ def main() -> None:
         from . import laji
 
         print(laji.fetch(a.first_year, a.last_year))
+    elif a.step == "names":
+        from . import names
+
+        print(names.fetch())
     else:
         from . import draw, model
 
@@ -44,6 +50,10 @@ def main() -> None:
             print(fits.filter(~pl.col("status").is_in(["ok", "too few"])))
         if a.step in ("draw", "all"):
             print(f"{draw.draw(p)} maps in {p.map_dir}")
+        if a.step == "web":
+            from . import web
+
+            print(web.build(p))
         if a.step == "test":
             from . import heldout
 

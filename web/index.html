@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perhoskartat</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1><a href="#" data-t="title"></a></h1>
+  <nav id="languages" aria-label="Kieli, språk, language">
+    <button data-lang="fi" lang="fi">Suomi</button>
+    <button data-lang="sv" lang="sv">Svenska</button>
+    <button data-lang="en" lang="en">English</button>
+  </nav>
+</header>
+
+<main id="wall">
+  <p class="lead" data-t="lead"></p>
+  <div id="tools">
+    <input id="search" type="search" autocomplete="off" spellcheck="false">
+    <label><span data-t="sort"></span>
+      <select id="sort">
+        <option value="order" data-t="byOrder"></option>
+        <option value="name" data-t="byName"></option>
+        <option value="mean" data-t="byRange"></option>
+        <option value="place" data-t="byLikeness"></option>
+      </select>
+    </label>
+    <output id="count"></output>
+  </div>
+  <div id="maps"></div>
+</main>
+
+<main id="species" hidden>
+  <nav id="steps">
+    <a href="#" data-t="back"></a>
+    <span><a id="prev" rel="prev"></a><a id="next" rel="next"></a></span>
+  </nav>
+  <div id="sheet">
+    <figure>
+      <canvas id="map" role="img"></canvas>
+      <figcaption id="readout"></figcaption>
+    </figure>
+    <section>
+      <h2 id="common"></h2>
+      <p id="latin"></p>
+      <dl id="facts"></dl>
+      <div id="years" role="group"></div>
+      <div id="legend"><i></i><span>0 %</span><span data-t="legend"></span><span>100 %</span></div>
+      <p id="note"></p>
+      <p><a id="laji" target="_blank" rel="noopener" data-t="laji"></a></p>
+      <div id="alikes"><h3 data-t="alike"></h3><div class="row"></div></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p data-t="about"></p>
+  <p id="credits"></p>
+</footer>
+</body>
+</html>

@@ -25,8 +25,8 @@ might.
 **Migration forecasts.** Predict migrant observations from 850 hPa theta-e and low-level winds over an area reaching
 to the south-east of Finland. Needs daily records, so another download than the one here.
 
-**Maps as objects.** A field is 3 800 numbers, plus a few dots and a shared outline: far smaller than an image. A
-browser could draw them, with all species in one file. `fields.parquet` is already close to that.
+**More on the web site.** Click a square to list its species by probability; compare two species or two map sets; show
+all recorded squares, not only the surprising ones; the other map sets.
 
 ## Tried and left out
 

@@ -44,10 +44,16 @@ The observations are not included. Those of Lepidoptera come from the Finnish Bi
     LAJI_TOKEN=... uv run maps fetch 2000 2026
     uv run maps all lepidoptera-2026
 
+A web site of a map set, with search and names in Finnish, Swedish and English, is made with
+`uv run maps web lepidoptera-2026` into `output/web/`. It is static files only and can be served from anywhere.
+
 Map sets are defined in `projects/`. The others there use older data that are not available for download.
 
 ## Licence
 
 The code is under the MIT licence. The outline of Finland, `static/border.parquet`, is derived from the
 regional boundaries of Statistics Finland, 2026 (CC BY 4.0); see `static/make_border.py`. Species ids and
-families in `static/taxa_lepidoptera.csv` are from laji.fi.
+families in `static/taxa_lepidoptera.csv` are from laji.fi, and names in `static/names_lepidoptera.csv` from laji.fi
+and Wikidata (CC0). Maps made from laji.fi data should credit the
+[Finnish Biodiversity Information Facility](https://ror.org/01c0yey93) (CC BY 4.0) and say that the data has been
+processed.

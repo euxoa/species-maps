@@ -12,10 +12,12 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     projects/<name>.toml   one per map set: source, years, effort model, drawing; <name>.csv lists its species
                            (or species_list = "<other project>")
     src/species_maps/      sources (raw -> obs), effort, model (assembles data), engine (the fits), spline, draw,
-                           heldout (test on left-out squares), laji (download), grid (squares, sea, border), cli
-    static/                small inputs in git: squares, coastal squares, border, taxa
+                           heldout (test on left-out squares), laji (download), grid (squares, sea, border), cli,
+                           names (common names), web (site export)
+    web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself
+    static/                small inputs in git: squares, coastal squares, border, taxa, names
     data/raw, obs, runs    gitignored: source files, cleaned observations, model input and output per project
-    output/<project>/      gitignored: maps
+    output/<project>/      gitignored: maps; output/web/ is the finished site
     archive/               gitignored: everything from before the 2026 rewrite
 
 **`data/raw` and `archive/` are not in git and are partly the only copies. Never delete from them without asking.**
@@ -25,6 +27,8 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
     uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
+    uv run maps web lepidoptera-2026     # make the site in output/web; preview: server "web" in .claude/launch.json
+    LAJI_TOKEN=... uv run maps names     # update static/names_lepidoptera.csv
     LAJI_TOKEN=... uv run maps fetch 1990 2026
     uv run pytest && uv run ruff check && uv run ruff format
 
@@ -53,6 +57,8 @@ Fitting and drawing takes about a minute on 8 cores.
   correlate 0.992 (median). The data changes at laji.fi alone do little (0.998); the three new years raise spreading
   species most (Araschnia levana, Limenitis populi, L. camilla, Apatura). Species with some ten squares or fewer are
   unstable: their maps can change a lot with one new square.
+- The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
+- laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.

@@ -4,7 +4,20 @@ import numpy as np
 import polars as pl
 import pytest
 
-from species_maps import draw, effort, engine, grid, heldout, laji, model, project, sources, spline
+from species_maps import (
+    draw,
+    effort,
+    engine,
+    grid,
+    heldout,
+    laji,
+    model,
+    names,
+    project,
+    sources,
+    spline,
+    web,
+)
 
 D = pl.DataFrame(
     {
@@ -167,3 +180,18 @@ def test_folds_keep_blocks_together():
     )
     assert f.group_by("block").agg(pl.col("fold").n_unique())["fold"].max() == 1
     assert f["fold"].n_unique() == heldout.FOLDS
+
+
+def test_similar_maps_find_each_other():
+    south, north = np.array([1.0, 1, 0, 0]), np.array([0.0, 0, 1, 1])
+    alike, place = web.similarity(np.array([south, north, south * 0.9, north * 0.9]))
+    assert alike[:, 0].tolist() == [2, 3, 0, 1]
+    assert abs(place[0] - place[2]) == abs(place[1] - place[3]) == 1
+
+
+def test_scientific_article_titles_are_not_common_names():
+    w = {"name": "Eilema depressa", "en": "Katha depressa", "sv": "Grå lavspinnare (fjäril)"}
+    assert names.english(w, {"Eilema"}) is None
+    assert names.swedish(w, {"Eilema"}) == "grå lavspinnare"
+    w = {"name": "Issoria lathonia", "en": "Issoria lathonia", "common": "Queen of Spain Fritillary"}
+    assert names.english(w, {"Issoria"}) == "queen of Spain fritillary"
