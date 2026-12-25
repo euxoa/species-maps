@@ -63,10 +63,10 @@ Fitting and drawing takes about a minute on 8 cores.
 - The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
 - laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
-- `microlepidoptera-2026` is a test: 150 of the 513 Tortricidae, Crambidae and Pyralidae with 10 squares or more, evenly
-  from rare to common. On left-out squares the maps beat a model with effort only for over 90% of the species. In the
-  best-searched squares they agree with what was found about as well as `lepidoptera-2026` does, but north of 7200
-  only 53 squares have 20 tortricids or more, and 14 have 20 pyraloids.
+- `microlepidoptera-2026` has the 513 Tortricidae, Crambidae and Pyralidae with 10 squares or more. On left-out squares
+  93% of the maps beat a model with effort only. In the best-searched squares they agree with what was found about as
+  well as `lepidoptera-2026` does, but north of 7200 only 53 squares have 20 tortricids or more, and 14 have 20
+  pyraloids. Priors barely depend on the species chosen: with 150 of them the maps were the same (correlation 0.999).
 - Groups on the page (`GROUPS` in web.py) are families or projects and may overlap; their names are in web/app.js.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.

@@ -28,8 +28,8 @@ to the south-east of Finland. Needs daily records, so another download than the 
 **More on the web site.** Click a square to list its species by probability; compare two species or two map sets; show
 all recorded squares, not only the surprising ones; the other map sets.
 
-**More species.** A test with 150 tortricids and pyraloids went well (CLAUDE.md, facts). Next: all 513 of them, then
-Noctuidae and Geometridae, which have the most records of all. Each could be a group on the page.
+**More species.** Noctuidae and Geometridae have the most records of all, and would be groups on the page. The page loads
+all surfaces at once, about 1.5 kB for each species: fine up to a thousand or two.
 
 ## Tried and left out
 
