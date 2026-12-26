@@ -5,7 +5,8 @@ Claude owns this repo: code, docs, structure. Commit and push as needed. Keep do
 what is outdated, and do not let old versions of things pile up: git has them.
 
 Docs are this file, README.md (for outsiders), METHOD.md (the method with formulas, for people who do not know the
-statistics; keep it in step with the code) and IDEAS.md (what might be done next). Do not add more.
+statistics; keep it in step with the code) and IDEAS.md (what might be done next). Do not add more, except
+`experiments/spacetime/DIARY.md`: every tuning of that model with its settings and numbers. Add to it whenever one is run.
 
 ## Layout
 
@@ -60,6 +61,8 @@ Fitting and drawing takes about a minute on 8 cores.
   correlate 0.992 (median). The data changes at laji.fi alone do little (0.998); the three new years raise spreading
   species most (Araschnia levana, Limenitis populi, L. camilla, Apatura). Species with some ten squares or fewer are
   unstable: their maps can change a lot with one new square.
+- `data/raw/monitoring` has the schemes Nocturna and NAFI by place (`experiments/spacetime/monitoring.py`). Their records are
+  also in the ordinary download. Nocturna has almost nothing for 2020 to 2024 there.
 - The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
 - laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.

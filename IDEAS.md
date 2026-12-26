@@ -58,17 +58,26 @@ The model as it is, in `spacetime.py` (logit scale; 2,403 species, 21,819 square
   1 + 2000 / squares, as regional change of rare species was too large. The strength of the patterns (3 or 6) hardly
   matters; the 12 years are untested. Averaging three fits lowers the hidden log loss by 1.4%, more than any prior did.
 
+The national monitoring schemes are in laji.fi and public (CC BY): Nocturna, moth traps since 1993, and NAFI, butterflies since
+1991 (`monitoring.py`). Against fixed traps the trends of night macros correlate by 0.83, but the zero is wrong: species
+that the traps find unchanged go down in the model, by 0.17 logits per decade, mostly before 2006 and mostly in the
+north. For butterflies up to 2008 the zero is right. So one straight line for the country is not enough. All tunings
+and their numbers are in `experiments/spacetime/DIARY.md`.
+
 Next, in this order:
 
-1. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
+1. The schemes inside the fit. (a) Take their records out of the ordinary rows and give them rows of their own, trap x period
+   and butterfly forms (to 2008), with known effort (nights, days) and a fixed effect of the place, and the same maps and
+   changes as the rest. (b) Instead of the linear gauge, a drift of observers for each group, smooth in space and time, that
+   acts only on the ordinary rows; the schemes then fix it for macros and butterflies. (c) A group of its own for miners and
+   case-bearers, whose recording grew more slowly than that of tortricids. No scheme fixes that or the other micros: there
+   keep "most stand still". Test: leave out a fifth of the traps, and see if the zero is right in them.
+2. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
    (p = 1/2 in the 1990s) as a dotted line where the change is certain, and the map of change as a second view. First compare
    with the present maps on the same left-out squares: the 8% is for the version without time. Open: some 550 species with
    under 30 squares, two-year species, 2026 being incomplete, and that the prior pulls the last period to the mean.
-2. Competition; the monitoring schemes; a regional drift by group.
-
-Later: calibrate with the national monitoring schemes of butterflies and moths, if their data can be had. Look for
-competition between species of a genus where one rises and the other falls (`suspects.py`); climate, habitat and mixed-up
-identifications look the same, so timing within squares would have to show it.
+3. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
+   identifications look the same, so timing within squares would have to show it.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or
