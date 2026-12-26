@@ -6,7 +6,8 @@ what is outdated, and do not let old versions of things pile up: git has them.
 
 Docs are this file, README.md (for outsiders), METHOD.md (the method with formulas, for people who do not know the
 statistics; keep it in step with the code) and IDEAS.md (what might be done next). Do not add more, except
-`experiments/spacetime/DIARY.md`: every tuning of that model with its settings and numbers. Add to it whenever one is run.
+`experiments/spacetime/DIARY.md`: every tuning of that model with its settings and numbers. Add to it whenever one is run. `reports/`
+holds findings about the species themselves: `two-year-cycles.md`.
 
 Two models live here. `spacetime/` makes the web site and the atlas of change: all species together, 1991 to 2026. The older
 one (engine, spline, model) makes the map sets of the books, one species at a time and without change.
@@ -20,7 +21,7 @@ one (engine, spline, model) makes the map sets of the books, one species at a ti
     web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself.
                            Edit texts here (app.js), not in output/web, which is overwritten
     experiments/spacetime/ checks of the site's model on hidden data, and its diary
-    experiments/cycles/    which species have a two-year cycle, and where (IDEAS.md)
+    experiments/cycles/    which species have a two-year cycle, and where (reports/two-year-cycles.md)
     static/                small inputs in git: squares, coastal squares, border, taxa, names, species of the site
     data/raw, obs, runs    gitignored: source files, cleaned observations, fits (runs/spacetime, runs/<project>)
     output/                gitignored: web/ is the finished site, change/ the atlas, <project>/ the maps of the books
@@ -77,7 +78,8 @@ Ask before `publish`.
 - `static/site_species.csv`: species that are on the page however few their squares, with the list they came from ("easy" is the
   2024 book), whether they get maps of even and odd years, and the name in the book. Others need `FEW` squares (web.py).
   "macros" has the 46 Erebidae that used to be noctuids (Catocala, Hypena, Herminia...), and no Psychidae.
-- Two-year species there are those of the books, and Lasionycta skraelingia and Polia lamuta, which are clear in the data.
+- Two-year species there are those with P over 0.8 in `experiments/cycles` (`reports/two-year-cycles.md`), not those of the books.
+  Two of them have no list: they are on the page for their number of squares.
 - The browser computes the maps of the site from patterns and loadings (`web.pack`); `fade` is both in change.py and app.js.
 - Groups on the page (`GROUPS` in web.py) are families or lists and may overlap; their names are in web/app.js.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.

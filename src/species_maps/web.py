@@ -85,6 +85,7 @@ GROUPS = {  # families, lists of static/site_species.csv or "family list"; the t
         "Epermeniidae",
         "Pterophoridae",
     ],
+    "twoyear": ["two-year"],  # those of static/site_species.csv, from experiments/cycles
 }
 FEW = 10  # squares; with fewer, a new square can change the map a lot. Micros need as many to be on the page
 STANDING, MOVING, DOUBT = (
@@ -222,7 +223,7 @@ def data() -> tuple[dict, bytes]:
         s = {c: r[c] for c in ("mx", "name", "fi", "sv", "en", "family")} | {"fit": k.replace(" ", "_")}
         s |= one_map(k, k)
         s["also"] = sorted({k, r["book_name"]} - {r["name"], None})
-        s["groups"] = groups(r["family"], r["list"])
+        s["groups"] = groups(r["family"], r["list"], r["two_year"])
         if k in place:
             s |= {"place": place[k], "mean": round(float(now[row[k]].mean()), 4)}
         if k in SPLIT:
@@ -257,9 +258,10 @@ def data() -> tuple[dict, bytes]:
     return meta, packed
 
 
-def groups(family: str, of_list: str) -> list[str]:
+def groups(family: str, of_list: str, two_year: bool = False) -> list[str]:
     """The groups of the selector on the page that a species belongs to. They may overlap."""
-    return [g for g, members in GROUPS.items() if {family, of_list, f"{family} {of_list}"} & set(members)]
+    of = {family, of_list, f"{family} {of_list}"} | ({"two-year"} if two_year else set())
+    return [g for g, members in GROUPS.items() if of & set(members)]
 
 
 def species(z) -> pl.DataFrame:
@@ -276,11 +278,13 @@ def species(z) -> pl.DataFrame:
     )
     lists = pl.read_csv(STATIC / "site_species.csv")
     known = sources.load("laji_latest")["species"].unique()
-    lists = lists.filter(pl.col("species").is_in(known.implode())).select("species", "list", "book_name")
+    lists = lists.filter(pl.col("species").is_in(known.implode())).select(
+        "species", "list", "two_year", "book_name"
+    )
     t = pl.concat([lists["species"], fitted.filter(pl.col("sq") >= FEW)["species"]]).unique().to_frame()
     return (
         t.join(lists, on="species", how="left")
-        .with_columns(pl.col("list").fill_null(""))
+        .with_columns(pl.col("list").fill_null(""), pl.col("two_year").fill_null(0) == 1)
         .with_columns(mapped=pl.col("species").is_in(fitted["species"].to_list()))
         .join(ids, on="species")
         .join(now, on="mx")

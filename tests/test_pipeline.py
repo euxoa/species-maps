@@ -119,7 +119,10 @@ def test_download_becomes_observations(tmp_path, monkeypatch):
 
 def test_species_of_the_site_are_listed_once():
     t = pl.read_csv(STATIC / "site_species.csv")
-    assert t["species"].is_unique().all() and set(t["list"]) == {"easy", "macros", "micros"}
+    assert t["species"].is_unique().all() and set(t["list"].drop_nulls()) == {"easy", "macros", "micros"}
+    assert (
+        t.filter(pl.col("list").is_null())["two_year"] == 1
+    ).all()  # on the page anyway, here for the cycle
     assert t.filter(pl.col("list") == "easy").height == len(project.load("lepidoptera-2024").species)
 
 
@@ -301,3 +304,11 @@ def test_front_of_a_spreading_species(degrees):
 
 def test_change_is_pale_where_uncertain():
     assert change.fade(np.array([-0.5, 1, 2, -3, 9])).tolist() == [0, 0, 0.5, 1, 1]
+
+
+def test_two_year_species_have_a_group_of_their_own():
+    from species_maps import web
+
+    assert web.groups("Crambidae", "micros", True) == ["pyraloidea", "twoyear"]
+    assert web.groups("Crambidae", "micros") == ["pyraloidea"]
+    assert web.groups("Incurvariidae", "", True) == ["micros", "twoyear"]

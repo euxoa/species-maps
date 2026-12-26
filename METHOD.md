@@ -275,9 +275,10 @@ Code: [`change.py`](src/species_maps/spacetime/change.py), [`atlas.py`](src/spec
 
 ## 12. Special cases, and drawing
 
-- **Two-year species.** Some northern species fly mainly in even or in odd years. They get maps from even and
+- **Two-year species.** Some species, most of them northern, are found mainly in even or in odd years. They get maps from even and
   from odd years as well. These are added to the finished fits: the patterns and observers stay, and only the
-  numbers of the species itself are fitted. The list of these species is partly a guess.
+  numbers of the species itself are fitted. The list comes from a
+  separate analysis of all species ([report](reports/two-year-cycles.md)).
 - **Split species.** *Leptidea juvernica* was told apart from *L. sinapis* only in the middle of the period. They are counted
   as one, and *juvernica* gets a map of its own from 2012, without change.
 - **Shade** follows $p^{0.8}$, which brings out low probabilities a little. The scale is the same for all species.

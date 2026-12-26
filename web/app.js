@@ -27,8 +27,9 @@ const TEXT = {
     hint: "Osoita ruutua niin näet todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
     about: "Väri kertoo havaitsemisen todennäköisyydestä, ei lajin runsaudesta. Ruudut ovat 10 × 10 km (YKJ).",
     credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", owlets: "Yökköset", geometers: "Mittarit", others: "Muut suurperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat", gelechioidea: "Keulakoit ym.", micros: "Muut pikkuperhoset" },
+    groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", owlets: "Yökköset", geometers: "Mittarit", others: "Muut suurperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat", gelechioidea: "Keulakoit ym.", micros: "Muut pikkuperhoset", twoyear: "Kaksivuotiset" },
     micros: "Mukana ovat lajit, jotka on havaittu vähintään kymmenessä ruudussa. Pohjoisessa hyvin tutkittuja ruutuja on näistä ryhmistä vain muutama, joten kartat ovat siellä epävarmoja. Pikkuperhosten seuranta-aineistoa ei ole, joten muutokset on arvioitu olettaen, että useimmat lajit eivät ole muuttuneet.",
+    twoyear: "Näitä lajeja havaitaan joka toinen vuosi selvästi enemmän, ainakin jossain päin Suomea. Lajit on poimittu havainnoista tilastollisella mallilla. Useimmilla syy lienee kaksivuotinen kehitys, mutta kaikkien elinkiertoa ei tunneta. Lajin sivulla on kartat erikseen parillisille ja parittomille vuosille.",
     elsewhere: (n) => `Muissa ryhmissä ${n} hakuun sopivaa lajia`,
     finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi",
   },
@@ -58,8 +59,9 @@ const TEXT = {
     hint: "Peka på en ruta för att se dess sannolikhet.", square: "Ruta", dot: "observerad, fast inte väntad",
     about: "Färgen visar sannolikheten för observation, inte artens talrikhet. Rutorna är 10 × 10 km (det finska enhetskoordinatsystemet, YKJ).",
     credits: (y, d, a) => `Observationer från åren ${y}: ${a.finbif}, nedladdade ${d}, ${a.cc}. Observationerna har sammanställts per ruta och kartorna beräknats ur dem med en modell, så kartorna är inte Artdatacentrets material som sådant. Namn: Artdatacentret och ${a.wikidata}. Finlands kontur: Statistikcentralen 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", owlets: "Nattflyn", geometers: "Mätare", others: "Övriga storfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott", gelechioidea: "Gelechioider", micros: "Övriga småfjärilar" },
+    groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", owlets: "Nattflyn", geometers: "Mätare", others: "Övriga storfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott", gelechioidea: "Gelechioider", micros: "Övriga småfjärilar", twoyear: "Tvååriga" },
     micros: "Här finns de arter som har observerats i minst tio rutor. I norr är bara några få rutor väl undersökta för dessa grupper, så där är kartorna osäkra. Det finns ingen systematisk uppföljning av småfjärilar, så förändringarna har uppskattats med antagandet att de flesta arter inte har förändrats.",
+    twoyear: "De här arterna observeras klart oftare vartannat år, åtminstone någonstans i Finland. De har valts ut ur observationerna med en statistisk modell. För de flesta beror det troligen på en tvåårig utveckling, men alla arters livscykel är inte känd. På artens sida finns kartor för jämna och udda år.",
     elsewhere: (n) => `${n} träffar i andra grupper`,
     finbif: "Finlands Artdatacenter", method: "Metod och kod",
   },
@@ -89,8 +91,9 @@ const TEXT = {
     hint: "Point at a square to see its probability.", square: "Square", dot: "observed, though not expected",
     about: "The colour shows the probability of being recorded, not abundance. The squares are 10 × 10 km (Finnish uniform grid, YKJ).",
     credits: (y, d, a) => `Observations from ${y}: ${a.finbif}, downloaded ${d}, ${a.cc}. They have been gathered by square and the maps computed from them with a model, so the maps are not FinBIF data as such. Names: FinBIF and ${a.wikidata}. Outline of Finland: Statistics Finland 2026, ${a.cc}. ${a.method}.`,
-    groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", owlets: "Owlet moths", geometers: "Geometers", others: "Other macros", tortricoidea: "Tortricids", pyraloidea: "Pyralids", gelechioidea: "Gelechioids", micros: "Other micros" },
+    groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", owlets: "Owlet moths", geometers: "Geometers", others: "Other macros", tortricoidea: "Tortricids", pyraloidea: "Pyralids", gelechioidea: "Gelechioids", micros: "Other micros", twoyear: "Two-year species" },
     micros: "These are the species observed in at least ten squares. In the north, only a few squares have been searched well for these groups, so the maps are uncertain there. No monitoring scheme covers the micros, so changes are estimated by assuming that most species have not changed.",
+    twoyear: "These species are seen clearly more often every other year, at least somewhere in Finland. They were picked from the observations with a statistical model. For most, the cause is probably a two-year life cycle, but not all of the life cycles are known. The page of a species has maps for even and odd years.",
     elsewhere: (n) => `${n} matching species in other groups`,
     finbif: "Finnish Biodiversity Information Facility", method: "Method and code",
   },
@@ -304,7 +307,7 @@ function showWall() {
   const found = meta.species.filter((s) => words.every((w) => s.text.includes(w)));
   listed = found.filter((s) => inGroup(s, group)).sort(SORTS[sort]);
   showGroups();
-  $("remark").textContent = MICROS.includes(group) ? TEXT[lang].micros : "";
+  $("remark").textContent = MICROS.includes(group) ? TEXT[lang].micros : group === "twoyear" ? TEXT[lang].twoyear : "";
   $("elsewhere").hidden = !words.length || found.length === listed.length;
   $("elsewhere").textContent = TEXT[lang].elsewhere(found.length - listed.length);
   $("count").textContent = TEXT[lang].count(listed.length);
