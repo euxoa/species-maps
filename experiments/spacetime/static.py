@@ -10,6 +10,8 @@ other species of a square are still there, as they are in the present model thro
 import argparse
 import time
 
+from pathlib import Path
+
 import numpy as np
 import polars as pl
 import torch
@@ -17,8 +19,9 @@ import torch
 from species_maps import effort as eff
 from species_maps import engine, heldout
 
-RUNS = "/Users/scellus/u/species-maps/data/runs/"
-OBS = "/Users/scellus/u/species-maps/data/obs/laji_latest.parquet"
+DATA = str(Path(__file__).parents[2] / "data")
+RUNS = DATA + "/runs/"
+OBS = DATA + "/obs/laji_latest.parquet"
 PROJECTS = ["lepidoptera-2026", "macrolepidoptera-2026", "microlepidoptera-2026"]
 SCALES = ((30, 1.0), (8, 0.5), (3, 0.25))
 dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
