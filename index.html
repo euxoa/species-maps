@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perhoskartat</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=8764272fcc">
+<script src="app.js?v=8764272fcc" defer></script>
+</head>
+<body>
+<header>
+  <h1><a href="#" data-t="title"></a></h1>
+  <nav id="languages" aria-label="Kieli, språk, language">
+    <button data-lang="fi" lang="fi">Suomi</button>
+    <button data-lang="sv" lang="sv">Svenska</button>
+    <button data-lang="en" lang="en">English</button>
+  </nav>
+</header>
+
+<main id="wall">
+  <p class="lead" data-t="lead"></p>
+  <div id="groups" role="group"></div>
+  <div id="tools">
+    <input id="search" type="search" autocomplete="off" spellcheck="false">
+    <label><span data-t="sort"></span>
+      <select id="sort">
+        <option value="order" data-t="byOrder"></option>
+        <option value="name" data-t="byName"></option>
+        <option value="mean" data-t="byRange"></option>
+        <option value="place" data-t="byLikeness"></option>
+        <option value="growth" data-t="byGrowth"></option>
+        <option value="decline" data-t="byDecline"></option>
+      </select>
+    </label>
+    <label><span data-t="view"></span>
+      <select id="view"><option value="both"></option><option value="now"></option><option value="change"></option></select>
+    </label>
+    <output id="count"></output>
+  </div>
+  <p id="remark"></p>
+  <button id="elsewhere"></button>
+  <div id="maps"></div>
+</main>
+
+<main id="species" hidden>
+  <nav id="steps">
+    <a href="#" data-t="back"></a>
+    <span><a id="prev" rel="prev"></a><a id="next" rel="next"></a></span>
+  </nav>
+  <div id="sheet">
+    <figure>
+      <canvas id="map" role="img"></canvas>
+      <div id="times"><button id="play">▶</button><input id="time" type="range" min="0" step="1"><output id="when"></output></div>
+      <div id="views" role="group"></div>
+      <figcaption id="readout"></figcaption>
+    </figure>
+    <section>
+      <h2 id="common"></h2>
+      <p id="latin"></p>
+      <dl id="facts"></dl>
+      <div id="years" role="group"></div>
+      <div id="legend"><div></div><p><span>0 %</span> <span data-t="legend"></span> <span>100 %</span></p></div>
+      <p id="note"></p>
+      <p><a id="laji" target="_blank" rel="noopener" data-t="laji"></a></p>
+      <div id="alikes"><h3></h3><div class="row"></div></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p data-t="about"></p>
+  <p id="credits"></p>
+</footer>
+</body>
+</html>
