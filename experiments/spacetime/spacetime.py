@@ -144,21 +144,26 @@ class Model(torch.nn.Module):
             return (m.Lc @ m.cs[1:] + m.cs[0])[:, None] * (m.Lt @ m.ct)[None]
         return torch.einsum("sq,jqr,tr->stj", m.Lc, m.D, m.Lt)
 
-    def forward(m, i, s, t, F):
+    def parts(m, i, s, t, F):
+        """Terms of the logits: intercept, effort curve, map, observers (square, square-period), own curve, change patterns."""
         g = m.mu + m.G * m.lg.exp()
-        x = (
-            m.b
-            + sum(f * g[:, k] for k, f in enumerate(F))
-            + (m.Ls @ m.w)[s] @ m.A.T
-            + (m.R[s] + m.Q[i]) @ m.U.T
-        )
+        x = [
+            m.b.expand(len(i), -1),
+            sum(f * g[:, k] for k, f in enumerate(F)),
+            (m.Ls @ m.w)[s] @ m.A.T,
+            m.R[s] @ m.U.T,
+            m.Q[i] @ m.U.T,
+        ]
         if m.change != "none":
-            x = x + (m.Lt @ m.own.T * 0.7)[t]
+            x.append((m.Lt @ m.own.T * 0.7)[t])
         if m.change in ("cp", "field"):
-            x = x + m.changes()[s, t] @ m.C.T
+            x.append(m.changes()[s, t] @ m.C.T)
         return x
 
-    def penalty(m, lam, lamR, lamC):
+    def forward(m, i, s, t, F):
+        return sum(m.parts(i, s, t, F))
+
+    def penalty(m, lam, lamR, lamC, lamO, strict=1.0):
         sq = lambda p: 0.5 * (p**2).sum()
         de = lambda p: 0.5 * (p**2 * (1 + DECAY * torch.arange(p.shape[1], device=dev))).sum()  # by column
         x = (
@@ -169,9 +174,9 @@ class Model(torch.nn.Module):
             + sq((m.b - m.mb) / 3)
         )
         if m.change != "none":
-            x = x + 2 * sq(m.own)
+            x = x + lamO * sq(m.own)
         if m.change == "cp":
-            x = x + lamC * (de(m.C) + de(m.cs) + de(m.ct))
+            x = x + lamC * (de(m.C * strict) + de(m.cs) + de(m.ct))
         if m.change == "field":
             x = x + lamC * (sq(m.C) + sq(m.D))
         return x
@@ -187,7 +192,7 @@ def time_root(scale=4.0):
     return (V[:, k] * np.sqrt(w[k])).astype(np.float32)
 
 
-def data(planted=None):
+def data(planted=None, scale=4.0):
     sq, sp, u, Y, Es, Wa = load(planted)
     xy = sq.select("n", "e").to_numpy().astype(float)
     t = lambda x, ty=torch.float32: torch.tensor(np.asarray(x).copy(), dtype=ty, device=dev)
@@ -195,11 +200,12 @@ def data(planted=None):
         Y=t(Y, torch.uint8),
         Es=t(Es),
         Wa=t(Wa),
+        sq=t(sp["sq"].to_numpy()),
         s=t(u["s"].to_numpy(), torch.long),
         t=t(u["t"].to_numpy(), torch.long),
         Ls=t(static.gp_root(xy, ((30, 1.0), (10, 0.3)), 300)),
         Lc=t(static.gp_root(xy, ((25, 1.0),), 80)),
-        Lt=t(time_root()),
+        Lt=t(time_root(scale)),
     )
     return sq, sp, u, Y, Es, Wa, T
 
@@ -225,10 +231,14 @@ def train(
     lam=3.0,
     lamR=6.0,
     lamC=3.0,
+    lamO=1.0,
+    few=2000.0,
     seed=0,
     weight=None,
 ):
+    """few: prior precision of the change loadings is 1 + few / squares times larger, stricter for rare species."""
     torch.manual_seed(seed)
+    strict = (1 + few / T["sq"]).sqrt()[:, None]
     U, A = T["Y"].shape
     m = Model(change, U, T["Ls"].shape[0], A, T["Ls"], T["Lc"], T["Lt"], K, J, R)
     opt = torch.optim.Adam(m.parameters(), lr=0.03)
@@ -246,7 +256,7 @@ def train(
         x = m(i, T["s"][i], T["t"][i], F)
         nll = (M * (torch.nn.functional.softplus(x) - Y * x)).sum() * (U / len(i))
         opt.zero_grad()
-        (nll + m.penalty(lam, lamR, lamC)).backward()
+        (nll + m.penalty(lam, lamR, lamC, lamO, strict)).backward()
         opt.step()
         sched.step()
     return m
