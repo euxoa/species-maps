@@ -18,7 +18,7 @@ import time
 import numpy as np
 import torch
 
-import spacetime as st
+from species_maps.spacetime import data, fit, smooth
 
 WELL = 40  # species in the square and period
 CLASSES = 50, 150, 500  # squares
@@ -35,10 +35,12 @@ ap.add_argument(
 )
 arg = ap.parse_args()
 
-sq, sp, u, Y, Es, Wa, T = st.data()
-b = st.blocks(sq)[u["s"].to_numpy()]
+loaded = data.load()
+sq, sp, u, Y, Es, Wa = loaded
+T = fit.tensors(loaded)
+b = data.blocks(sq)[u["s"].to_numpy()]
 B = b.max() + 1
-masks = st.hidden(sq, T, arg.hide, arg.seed)
+masks = fit.hidden(sq, T, arg.hide, arg.seed)
 hide, H = masks[0], masks[0].cpu().numpy()
 cls = np.digitize(sp["sq"].to_numpy(), CLASSES)
 
@@ -61,7 +63,7 @@ dy = (Y[i1].astype(int) - Y[i0])[use]
 
 def parts(ms, i):
     """Intercept, and the other parts stacked, as means over runs."""
-    _, F, _ = st.batch(T, i)
+    _, F, _ = fit.batch(T, i)
     X = [torch.stack(m.parts(i, T["s"][i], T["t"][i], F)) for m in ms]
     X = sum(X) / len(X)
     return X[0], X[1:]
@@ -72,15 +74,15 @@ def calibrate(ms, species=None, rounds=3):
     """Log loss as it is, best multipliers of the parts, standard errors."""
     K = len(PARTS)
     ok = (
-        torch.ones(len(sp), device=st.dev)
+        torch.ones(len(sp), device=fit.dev)
         if species is None
-        else torch.tensor(species, device=st.dev).float()
+        else torch.tensor(species, device=fit.dev).float()
     )
-    c, first = torch.ones(K, device=st.dev), None
-    bt = torch.tensor(b.astype(np.int64), device=st.dev)
+    c, first = torch.ones(K, device=fit.dev), None
+    bt = torch.tensor(b.astype(np.int64), device=fit.dev)
     for _ in range(rounds):
-        g, h, loss = torch.zeros(B, K, device=st.dev), torch.zeros(K, K, device=st.dev), 0.0
-        for i in torch.arange(len(u), device=st.dev).split(1500):
+        g, h, loss = torch.zeros(B, K, device=fit.dev), torch.zeros(K, K, device=fit.dev), 0.0
+        for i in torch.arange(len(u), device=fit.dev).split(1500):
             y, w = T["Y"][i].float(), hide[i] * (T["Es"][i] @ T["Wa"].T > 1e-6) * ok
             x0, X = parts(ms, i)
             x = x0 + torch.einsum("k,kia->ia", c, X)
@@ -89,7 +91,7 @@ def calibrate(ms, species=None, rounds=3):
             g.index_add_(0, bt[i], torch.einsum("kia,ia->ik", X, w * (y - p)))
             h += torch.einsum("kia,lia,ia->kl", X, X, w * p * (1 - p))
         first = loss if first is None else first
-        inv = torch.tensor(np.linalg.inv(h.cpu().numpy().astype(float)), dtype=torch.float32, device=st.dev)
+        inv = torch.tensor(np.linalg.inv(h.cpu().numpy().astype(float)), dtype=torch.float32, device=fit.dev)
         c = c + inv @ g.sum(0)
     se = (inv @ g.T @ g @ inv).diagonal().sqrt()
     return first, c.cpu().numpy(), se.cpu().numpy()
@@ -100,7 +102,7 @@ def seen(ms):
     """Slope of change seen on change predicted by the parts with time, standard error between blocks, and in bins."""
     p, q = [], []
     for i in (i0, i1):
-        x0, X = parts(ms, torch.tensor(i, device=st.dev))
+        x0, X = parts(ms, torch.tensor(i, device=fit.dev))
         p.append(torch.sigmoid(x0 + X.sum(0)).cpu().numpy()[use])
         q.append(torch.sigmoid(x0 + X[:5].sum(0)).cpu().numpy()[use])
     add = (p[1] - p[0]) - (q[1] - q[0])
@@ -121,19 +123,18 @@ print(f"{arg.hide} seed {arg.seed}, runs {arg.runs}, pairs {use.sum()}", flush=T
 for cfg in arg.cfg:
     t0 = time.time()
     q = [float(x) for x in cfg.split(",")]
-    T["Lt"] = torch.tensor(st.time_root(q[2]), device=st.dev)
-    k = dict(lamO=q[0], lamC=q[1], few=q[4], lamD=q[5])
+    T["Lt"] = torch.tensor(smooth.time_root(data.PERIODS, q[2]), device=fit.dev)
+    k = {"lamO": q[0], "lamC": q[1], "few": q[4], "lamD": q[5]}
     ms = [
-        st.train(
+        fit.train(
             T,
-            "cp",
             masks,
             20,
             int(q[3]),
             10,
             arg.steps,
             seed=r,
-            weight=st.block_weights(sq, u, r) if arg.boot else None,
+            weight=data.block_weights(sq, u, r) if arg.boot else None,
             **k,
         )
         for r in range(arg.runs)

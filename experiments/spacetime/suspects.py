@@ -1,8 +1,10 @@
-"""Lists for an expert: possible splits and changes of identification, and candidates for stable species. suspects.py RUN RUN2"""
+"""Lists for an expert: possible splits and changes of identification, and candidates for stable species. suspects.py FIT.npz FIT.npz"""
 
 import sys
+
 import numpy as np
-import gauge
+
+from species_maps.spacetime import gauge
 
 zs = [gauge.load(f) for f in sys.argv[1:3]]
 z = zs[0][0]
@@ -14,13 +16,9 @@ E = np.array([end(gauge.trend(a, every) - gauge.correction(a, g)[0]) for a, g in
 e = E.mean(0)
 ok = n >= 50
 print(
-    "late-early change, logit: sd over species %.2f, robust sd %.2f, mean %.2f; run-to-run sd %.2f"
-    % (
-        e[ok].std(),
-        1.4826 * np.median(abs(e[ok] - np.median(e[ok]))),
-        e[ok].mean(),
-        (E[0] - E[1])[ok].std() / 2**0.5,
-    )
+    f"late-early change, logit: sd over species {e[ok].std():.2f}, robust sd"
+    f" {1.4826 * np.median(abs(e[ok] - np.median(e[ok]))):.2f}, mean {e[ok].mean():.2f};"
+    f" run-to-run sd {(E[0] - E[1])[ok].std() / 2**0.5:.2f}"
 )
 s = np.mean([g[:, 0] for _, g in zs], 0)
 for d in (-1, -0.5, 0.5, 1):

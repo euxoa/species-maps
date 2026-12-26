@@ -18,19 +18,20 @@ most in the north. The git tag `as-printed` has the code whose maps are very clo
 
 ## Method
 
-The data are records of species in 10 km squares. Squares differ enormously in how well they
-have been searched, so raw dots show observers as much as species.
+The data are records of species in 10 km squares. Squares differ enormously in how well they have been searched, and the
+observers have changed over the years, so raw dots show observers as much as species.
 
 1. **Effort.** The number of species recorded in a square tells how well it has been searched. Butterfly watchers and
-   moth trappers cover different squares, so with all Lepidoptera, species of similar families count more.
-2. **Occurrence.** For each species, a statistical model estimates how the chance of being recorded depends on place,
-   as a smooth surface over the map, and on effort. What is usual for all species helps with the rare ones.
-3. **Prediction.** The map is drawn as if every square had been searched well. How many species that means in each part
-   of the country is learnt from squares where the search has been nearly complete.
-4. **Drawing.** Shading shows the estimated probability. Dots are observations where the model did not expect
-   them, or all observations if there are too few for a model.
+   moth trappers cover different squares, so species of similar families count more.
+2. **All species together.** Each map is a mix of some twenty smooth patterns that all species share, and its change since 1991 a
+   mix of eight more. What differs from square to square in ways that species do not is put down to the observers.
+3. **Monitoring schemes.** Traps and transects with a known effort tell change in nature from change in observers.
+4. **Prediction.** The map is drawn as if every square had been searched equally well in every period.
+5. **Uncertainty.** Everything is fitted eight times with random weights for parts of the country. Change that is not clear is
+   drawn pale.
 
-The shading is therefore the probability of being recorded in a well-searched square, not abundance.
+The shading is therefore the probability of being recorded in a well-searched square, not abundance. The maps of the books use an
+earlier model, one species at a time and without change.
 
 [METHOD.md](METHOD.md) explains each step in full, with the formulas.
 
@@ -41,14 +42,15 @@ Needs [uv](https://docs.astral.sh/uv/).
 The observations are not included. Those of Lepidoptera come from the Finnish Biodiversity Information Facility,
 [laji.fi](https://laji.fi). With an access token (see `src/species_maps/laji.py`), download them and make the maps:
 
-    LAJI_TOKEN=... uv run maps fetch 2000 2026
-    uv run maps all lepidoptera-2026
+    LAJI_TOKEN=... uv run maps fetch 1990 2026
+    uv run maps site
 
-A web site of all the maps, with their change since the 1990s, search and names in Finnish, Swedish and English, is made with
-`uv run maps web` into `output/web/`. It is static files only and can be served from anywhere;
-`uv run maps publish` puts it on GitHub Pages: <https://euxoa.github.io/species-maps/>.
+The second command makes the web site into `output/web/`: maps of all species, their change since the 1990s, search, and names in
+Finnish, Swedish and English. It takes some twelve minutes on a laptop with a graphics processor that PyTorch can use. The site is
+static files only and can be served from anywhere; `uv run maps publish` puts it on GitHub Pages:
+<https://euxoa.github.io/species-maps/>. `uv run maps atlas` draws a PDF of the maps of change.
 
-Map sets are defined in `projects/`. The others there use older data that are not available for download.
+The map sets of the books are defined in `projects/`. They use older data that are not available for download.
 
 ## Licence
 

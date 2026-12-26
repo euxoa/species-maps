@@ -8,14 +8,16 @@ whose predicted change is over twice its standard deviation between fits with ra
 import sys
 
 import numpy as np
-import schemes
-import spacetime as st
 import torch
 
+from species_maps.spacetime import data, fit, schemes
+
 RUNS, WELL = int(sys.argv[1]) if len(sys.argv) > 1 else 4, 40
-sq, sp, u, Y, Es, Wa, T = st.data()
-masks = st.hidden(sq, T, "blocks", 12)
-H, b = masks[0].cpu().numpy(), st.blocks(sq)
+loaded = data.load()
+sq, sp, u, Y, Es, Wa = loaded
+T = fit.tensors(loaded)
+masks = fit.hidden(sq, T, "blocks", 12)
+H, b = masks[0].cpu().numpy(), data.blocks(sq)
 n, s, t = Y.sum(1), u["s"].to_numpy(), u["t"].to_numpy()
 
 
@@ -37,14 +39,14 @@ dy = (Y[i1].astype(int) - Y[i0])[use]
 def predicted(m):
     p = []
     for i in (i0, i1):
-        i = torch.tensor(i, device=st.dev)
-        _, F, _ = st.batch(T, i)
+        i = torch.tensor(i, device=fit.dev)
+        _, F, _ = fit.batch(T, i)
         X = m.parts(i, T["s"][i], T["t"][i], F)
         p += [torch.sigmoid(sum(X)).cpu().numpy()[use], torch.sigmoid(sum(X[:6])).cpu().numpy()[use]]
     return (p[2] - p[0]) - (p[3] - p[1]), p[3] - p[1]
 
 
-R = [predicted(st.train(T, "cp", masks, seed=r, weight=st.block_weights(sq, u, r))) for r in range(RUNS)]
+R = [predicted(fit.train(T, masks, seed=r, weight=data.block_weights(sq, u, r))) for r in range(RUNS)]
 add, still = np.array([x[0] for x in R]), np.mean([x[1] for x in R], 0)
 mean, sd, left = add.mean(0), add.std(0, ddof=1), dy - still
 block, group = b[s[i0]][row], T["group"].cpu().numpy()[a]

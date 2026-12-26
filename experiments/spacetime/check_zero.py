@@ -1,7 +1,7 @@
 """Is the model's zero right? Trends that are left in places of the monitoring schemes after the model's change.
 
     check_zero.py lamD,scale,common,steady ...  fits without the traps and forms of a third of the 50 km blocks, three times
-    check_zero.py RUN.npz ...     finished runs; those have seen the places
+    check_zero.py FIT.npz ...     finished fits (data/runs/spacetime/); those have seen the places
 
 Each species gets a logistic regression in the scheme: place (ridge), log effort, time, and as an offset the change that the
 model predicts there. The slope in time is what the model misses, in logits per decade: its median over species should be 0 in
@@ -10,16 +10,16 @@ every group, region and time (then observers do not pass for nature), and its sp
 
 import sys
 
-import gauge
 import numpy as np
 import torch
 
-import schemes
-import spacetime as st
+from species_maps.spacetime import data, fit, gauge, schemes, smooth
 
-sq, sp, u, Y, Es, Wa, T = st.data()
-z = schemes.rows(sq, sp, st.Y0, st.STEP, st.MERGE)
-third = st.blocks(sq)[z["s"]] % 3
+loaded = data.load()
+sq, sp = loaded[:2]
+T = fit.tensors(loaded)
+z = schemes.rows(sq, sp, T["group"].cpu().numpy(), data.Y0, data.STEP, data.MERGE)
+third = data.blocks(sq)[z["s"]] % 3
 N, E = sq["n"].to_numpy()[z["s"]], sq["e"].to_numpy()[z["s"]]
 
 
@@ -101,14 +101,13 @@ for x in sys.argv[1:]:
         d = np.zeros(z["Y"].shape, np.float32)
         lamD, scale, common, steady = map(float, x.split(","))
         schemes.STEADY[1] = bool(steady)
-        T["Lt"] = torch.tensor(st.time_root(scale), device=st.dev)
+        T["Lt"] = torch.tensor(smooth.time_root(data.PERIODS, scale), device=fit.dev)
         for k in range(3):
-            keep = torch.tensor(third != k, device=st.dev)
+            keep = torch.tensor(third != k, device=fit.dev)
             part = T | {"scheme": {n: v[keep] for n, v in T["scheme"].items()}}
-            m = st.train(part, "cp", lamD=lamD, common=common, seed=k)
+            m = fit.train(part, lamD=lamD, common=common, seed=k)
             with torch.no_grad():
                 for i in np.array_split(np.flatnonzero(third == k), 4):
-                    s, t = (torch.tensor(z[c][i].astype(np.int64), device=st.dev) for c in ("s", "t"))
+                    s, t = (torch.tensor(z[c][i].astype(np.int64), device=fit.dev) for c in ("s", "t"))
                     d[i] = sum(m.nature(s, t)).cpu().numpy()
-        np.save(st.static.RUNS + f"zero_{x}.npy", d.astype(np.float16))
     report(x.split("/")[-1], d)

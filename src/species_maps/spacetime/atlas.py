@@ -1,7 +1,4 @@
-"""Draw the maps of change: draw_change.py -> output/spacetime/{change_atlas.pdf, fronts.png, change_sum.png}
-
-uv run --with pypdf python draw_change.py
-"""
+"""Draw the maps of change -> output/change/{atlas.pdf, fronts.png, sum.png}"""
 
 from concurrent.futures import ProcessPoolExecutor
 
@@ -11,33 +8,43 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
-from fields import ROOT
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
 from pypdf import PdfWriter
+from scipy.special import expit
 
-from species_maps import grid
+from .. import grid
+from .change import EARLY, LATE, fade
+from .maps import FILE, OUT
 
-OUT = ROOT / "output/spacetime"
-Z = np.load(ROOT / "data/runs/spacetime_change.npz")
-NE, NAMES = Z["ne"], Z["species"]
 GAIN = LinearSegmentedColormap.from_list("g", ["#8f1255", "#e26aa2", "#f3f3f3", "#4db06c", "#08512a"])
 RINGS = [r.select("e", "n").to_numpy() for r in grid.border().partition_by("ring")]
 EXT = (305, 377, 660, 780)
 plt.rcParams.update({"font.family": "Helvetica Neue", "text.color": "#191919", "font.size": 8})
-_big = {}
+_kept = {}
 
 
-def big():
-    """The arrays, read once per process."""
-    if not _big:
-        _big.update(mean=Z["mean"].astype(np.float32), sd=Z["sd"])
-    return _big["mean"], _big["sd"]
+def kept():
+    """The squares and, by species, p in each period and the change as shown, faded where uncertain; read once per process."""
+    if not _kept:
+        z = np.load(FILE)
+        x, sd = z["x"], np.maximum(z["sd"], 1e-3)
+        ix = {n: i for i, n in enumerate(z["species"])}
+
+        def maps(name):
+            l = x[ix[name]].astype(np.float32)
+            p = expit(l)
+            d = p[:, LATE].mean(1) - p[:, EARLY].mean(1)
+            return p, d * fade((l[:, LATE].mean(1) - l[:, EARLY].mean(1)) / sd[ix[name]])
+
+        _kept.update(ne=z["ne"], maps=maps)
+    return _kept["ne"], _kept["maps"]
 
 
 def raster(v):
     g = np.full((120, 72), np.nan)
-    g[NE[:, 0] - 660, NE[:, 1] - 305] = v
+    ne = kept()[0]
+    g[ne[:, 0] - 660, ne[:, 1] - 305] = v
     return g
 
 
@@ -54,26 +61,18 @@ def line(ax, v, color, style="-", lw=1.0):
         ax.contour(x, y, g, [0.5], colors=[color], linewidths=lw, linestyles=style)
 
 
-def sureness(d, sd):
-    """0 for changes under one standard deviation, 1 over three, smoothly between: a cut would draw a line of its own."""
-    t = np.clip((np.abs(d) / np.maximum(sd, 1e-6) - 1) / 2, 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def change_map(ax, k):
-    mean, sd = big()
-    old, new = mean[k][:, :3].mean(1), mean[k][:, 10:].mean(1)
-    d = new - old
-    rgba = GAIN((raster(d * sureness(d, sd[k])) + 1) / 2)
+def change_map(ax, name):
+    p, d = kept()[1](name)
+    rgba = GAIN((raster(d) + 1) / 2)
     rgba[np.isnan(raster(d))] = 1
     ax.imshow(rgba, extent=EXT, origin="lower", interpolation="none")
-    line(ax, old, "#777777", ":", 0.9)
-    line(ax, new, "#111111", "-", 0.9)
+    line(ax, p[:, EARLY].mean(1), "#777777", ":", 0.9)
+    line(ax, p[:, LATE].mean(1), "#111111", "-", 0.9)
     land(ax)
 
 
 def page(job):
-    title, items = job
+    number, title, items = job
     fig, axs = plt.subplots(
         4,
         6,
@@ -89,8 +88,8 @@ def page(job):
     )
     for ax in axs.flat[len(items) :]:
         ax.axis("off")
-    for ax, (k, row) in zip(axs.flat, items, strict=False):
-        change_map(ax, k)
+    for ax, row in zip(axs.flat, items, strict=False):
+        change_map(ax, row["species"])
         v = "" if row["recent"] is None else f"\nfront {row['recent']:+.1f} ± {row['recent_sd']:.1f} km/y"
         ax.set_title(f"{row['species']}\n\n", fontsize=8.5, style="italic", loc="left", pad=2)
         ax.text(
@@ -104,40 +103,37 @@ def page(job):
     fig.suptitle(title, x=0.03, y=0.975, ha="left", fontsize=11)
     fig.text(0.03, 0.018, "Change in the probability of a record at equal search, 1991–99 to 2021–26: green gained, pink lost, fading where uncertain. "
              "Lines: probability one half, dotted then, solid now. Front speed for 2006–26.", fontsize=8, color="#666666")  # fmt: skip
-    f = OUT / f"_page{items[0][0]}.pdf"
+    f = OUT / f"_page{number}.pdf"
     fig.savefig(f, dpi=200)
     plt.close(fig)
     return f
 
 
 def atlas(t):
-    ix = {n: i for i, n in enumerate(NAMES)}
-    rows = [(ix[r["species"]], r) for r in t.sort("order", "species").iter_rows(named=True)]
+    rows = t.sort("order", "species").rows(named=True)
     jobs, marks = [], set()
     for i in range(0, len(rows), 24):
         part = rows[i : i + 24]
-        fams = list(dict.fromkeys(r["family"] or "?" for _, r in part))
-        jobs.append((" – ".join(dict.fromkeys([fams[0], fams[-1]])), part))
+        fams = list(dict.fromkeys(r["family"] for r in part))
+        jobs.append((i, " – ".join(dict.fromkeys([fams[0], fams[-1]])), part))
     with ProcessPoolExecutor(6) as pool:
         files = list(pool.map(page, jobs))
     pdf = PdfWriter()  # text can be searched, and each family has a bookmark
-    for f, (_, part) in zip(files, jobs, strict=True):
+    for f, (_, _, part) in zip(files, jobs, strict=True):
         n = len(pdf.pages)
         pdf.append(f, import_outline=False)
-        for fam in dict.fromkeys(r["family"] or "?" for _, r in part):
+        for fam in dict.fromkeys(r["family"] for r in part):
             if fam not in marks:
                 marks.add(fam)
                 pdf.add_outline_item(title=fam, page_number=n)
         f.unlink()
     pdf.compress_identical_objects()
-    pdf.write(OUT / "change_atlas.pdf")
+    pdf.write(OUT / "atlas.pdf")
     print(len(files), "pages,", len(rows), "species")
 
 
 def front_lines(t, n=12):
     """Species with the clearest fronts, as lines through the periods."""
-    mean, _ = big()
-    ix = {x: i for i, x in enumerate(NAMES)}
     s = t.filter(
         pl.col("recent") > 3 * pl.col("recent_sd"),
         pl.col("late").is_between(500, 3000),
@@ -156,7 +152,7 @@ def front_lines(t, n=12):
     for ax, r in zip(axs.flat, s.iter_rows(named=True), strict=True):
         land(ax)
         for c, (p, _) in zip(shades, when, strict=True):
-            line(ax, mean[ix[r["species"]]][:, p].mean(1), c, lw=1.6)
+            line(ax, kept()[1](r["species"])[0][:, p].mean(1), c, lw=1.6)
         ax.set_title(f"{r['species']}\n", style="italic", fontsize=9, loc="left", pad=2)
         ax.text(
             0,
@@ -179,11 +175,13 @@ def front_lines(t, n=12):
     fig.savefig(OUT / "fronts.png", dpi=150, bbox_inches="tight")
 
 
-def sums():
-    mean, sd = big()
-    d = mean[:, :, 10:].mean(2) - mean[:, :, :3].mean(2)
-    sure = np.abs(d) > 2 * sd
-    up, down = (d.clip(0) * sure).sum(0), (-d.clip(None, 0) * sure).sum(0)
+def sums(t):
+    ne, maps = kept()
+    up, down = np.zeros((2, len(ne)))
+    for name in t["species"]:
+        d = maps(name)[1]
+        up += d.clip(0)
+        down -= d.clip(None, 0)
     fig, axs = plt.subplots(1, 3, figsize=(9.5, 5.4), gridspec_kw={"wspace": 0.02})
     top = np.quantile(np.r_[up, down], 0.99)
     seq = lambda h: LinearSegmentedColormap.from_list("s", ["#f7f7f7", *h])
@@ -197,20 +195,20 @@ def sums():
         ax.set_title(title, fontsize=10, loc="left")
         fig.colorbar(im, ax=ax, shrink=0.45, pad=0.01)
     fig.suptitle(
-        f"Expected change in the species list of a square, 1991–99 to 2021–26 ({len(d)} species, certain changes only)",
+        f"Expected change in the species list of a square, 1991–99 to 2021–26 ({len(t)} species, faded where uncertain)",
         x=0.125,
         ha="left",
         fontsize=11,
     )
-    fig.savefig(OUT / "change_sum.png", dpi=150, bbox_inches="tight")
-    n = NE[:, 0]
+    fig.savefig(OUT / "sum.png", dpi=150, bbox_inches="tight")
+    n = ne[:, 0]
     for lo, hi in ((660, 680), (680, 700), (700, 720), (720, 740), (740, 780)):
         m = (n >= lo) & (n < hi)
         print(f"  northing {lo * 10}-{hi * 10} km: gained {up[m].mean():.0f}, lost {down[m].mean():.0f}")
 
 
-if __name__ == "__main__":
+def draw() -> None:
     t = pl.read_csv(OUT / "change.csv")
-    sums()
+    sums(t)
     front_lines(t)
     atlas(t)

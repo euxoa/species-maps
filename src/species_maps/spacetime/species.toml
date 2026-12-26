@@ -14,3 +14,7 @@ doubtful = [
 # Split during the period: counted as one species.
 [merge]
 "Leptidea juvernica" = "Leptidea sinapis"
+
+# The first year from which a species split off has a map of its own, without change.
+[since]
+"Leptidea juvernica" = 2012

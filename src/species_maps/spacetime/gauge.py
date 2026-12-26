@@ -1,24 +1,20 @@
-"""The observer gauge: trends corrected for a steady drift of the observers. gauge.py RUN.npz [RUN2.npz ...]
+"""The observer gauge: trends corrected for a steady drift of the observers.
 
-For butterflies and macros the monitoring schemes tell the drift from change, inside the fit (spacetime.py), and nothing is
+For butterflies and macros the monitoring schemes tell the drift from change, inside the fit (fit.py), and nothing is
 left to do here. For the other micros and for the species that are searched for (schemes.GROUPS) nothing does, and trends are
 known only up to q(t) times the slope of the effort curve of each species. We take q to be a straight line in time, one for
 each of these groups, chosen so that most of its species stand still (a robust regression of the slopes in time on those
 of the effort curves), or its stable species, if species.toml has any.
 """
 
-import sys
-import tomllib
-from pathlib import Path
-
 import numpy as np
-import schemes
 
-from species_maps import engine
+from .. import engine
+from . import schemes
+from .data import KNOWN, STEP
 
-KNOWN = tomllib.loads((Path(__file__).parent / "species.toml").read_text())
 COMMON = 50  # squares; species with fewer do not take part in choosing the gauge
-DECADE = 10 / 3  # periods
+DECADE = 10 / STEP  # periods
 
 
 def effort_slope(z):
@@ -88,19 +84,3 @@ def correction(z, G):
 
 def groups(z):
     return np.array(schemes.GROUPS)[z["group"]]
-
-
-if __name__ == "__main__":
-    for f in sys.argv[1:]:
-        z, G = load(f)
-        h, q, se = correction(z, G)
-        ok, grp = z["sq"] >= COMMON, groups(z)
-        raw, new = slopes(trend(z)), slopes(trend(z) - h)
-        print(f"\n{f}: {ok.sum()} species, stable list {len(KNOWN['stable'])}")
-        for k, name in enumerate(schemes.GROUPS):
-            m = ok & (grp == name)
-            level = slopes((z["drift"][..., k]).mean(0)[:, None])[0] / np.log(2)
-            print(
-                f"  {name:12s}{m.sum():4d}  drift in the fit {level:+.2f} doublings of effort per decade, after it {q[k] / np.log(2):+.2f};"
-                f" median slope of species {np.median(raw[m]):+.2f}, corrected {np.median(new[m]):+.2f}"
-            )

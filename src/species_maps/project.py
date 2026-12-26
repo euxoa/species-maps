@@ -1,7 +1,4 @@
-"""A project is projects/<name>.toml plus, optionally, projects/<name>.csv listing its species.
-
-A project may use the list of another one: species_list = "<name>".
-"""
+"""A project is projects/<name>.toml plus, optionally, projects/<name>.csv listing its species."""
 
 import tomllib
 from dataclasses import dataclass, field
@@ -61,7 +58,7 @@ def load(name: str) -> Project:
     c = tomllib.loads((PROJECTS / f"{name}.toml").read_text())
     c["effort"] = Effort(**c.get("effort", {}))
     c["draw"] = Draw(**c.get("draw", {}))
-    if (table := PROJECTS / f"{c.pop('species_list', name)}.csv").exists():
+    if (table := PROJECTS / f"{name}.csv").exists():
         d = pl.read_csv(table)
         c["species"] = d["species"].to_list()
         c["book_names"] = dict(d.select("species", "book_name").iter_rows())

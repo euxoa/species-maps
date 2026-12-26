@@ -18,6 +18,8 @@ from species_maps import (
     spline,
     web,
 )
+from species_maps.paths import STATIC
+from species_maps.spacetime import change, gauge, maps, smooth
 
 D = pl.DataFrame(
     {
@@ -115,10 +117,10 @@ def test_download_becomes_observations(tmp_path, monkeypatch):
     ]
 
 
-def test_species_list_of_another_project():
-    old, new = project.load("lepidoptera-2024"), project.load("lepidoptera-2026")
-    assert new.species == old.species and new.two_year == old.two_year
-    assert len(new.species) == 266
+def test_species_of_the_site_are_listed_once():
+    t = pl.read_csv(STATIC / "site_species.csv")
+    assert t["species"].is_unique().all() and set(t["list"]) == {"easy", "macros", "micros"}
+    assert t.filter(pl.col("list") == "easy").height == len(project.load("lepidoptera-2024").species)
 
 
 def test_own_record_is_what_the_species_adds():
@@ -197,10 +199,10 @@ def test_scientific_article_titles_are_not_common_names():
 
 
 def test_groups_of_the_page_may_overlap():
-    assert web.groups("Nymphalidae", "lepidoptera-2026") == ["easy", "butterflies"]
-    assert web.groups("Erebidae", "lepidoptera-2026") == ["easy"]
-    assert web.groups("Erebidae", "macrolepidoptera-2026") == ["owlets"]
-    assert web.groups("Tortricidae", "microlepidoptera-2026") == ["tortricoidea"]
+    assert web.groups("Nymphalidae", "easy") == ["easy", "butterflies"]
+    assert web.groups("Erebidae", "easy") == ["easy"]
+    assert web.groups("Erebidae", "macros") == ["owlets"]
+    assert web.groups("Tortricidae", "micros") == ["tortricoidea"]
     assert web.groups("Coleophoridae", "") == ["gelechioidea"]
 
 
@@ -256,3 +258,46 @@ def test_packed_maps_are_near_the_model():
     )
     back = back + np.einsum("ja,jts->ast", part["changes"], moving)
     assert np.abs(back - x).max() < 0.3 and np.corrcoef(back.ravel(), x.ravel())[0, 1] > 0.999
+
+
+def test_smooth_surfaces_carry_over_to_other_squares():
+    old = np.array([(n, e) for n in range(660, 700, 2) for e in range(320, 340, 2)], float)
+    new, kernel = old[::3] + 1.0, (((25, 1.0),), 40)
+    x = smooth.root(old, kernel) @ np.random.default_rng(0).normal(size=40) + 2
+    same = smooth.extension(old, old, kernel, constant=True) @ x
+    near = smooth.extension(new, old, kernel, constant=True) @ x
+    assert np.abs(same - x).max() < 1e-3
+    assert np.abs(near - x[::3]).max() < 0.5
+
+
+def test_curves_in_time_have_no_level_of_their_own():
+    assert np.abs(smooth.time_root(12).sum(0)).max() < 1e-4
+
+
+def test_gauge_finds_a_drift_when_most_species_stand_still():
+    rng = np.random.default_rng(0)
+    slope = rng.uniform(0.5, 2, 400)
+    own = np.where(rng.random(400) < 0.25, rng.normal(1.5, 0.5, 400), 0) + rng.normal(0, 0.05, 400)
+    q, _ = gauge.drift(own + 0.3 * slope, slope[:, None], np.zeros(400, bool))
+    assert q == pytest.approx(0.3, abs=0.03)
+
+
+def test_good_observers_are_those_nearby():
+    ne = np.array([[670, 330], [770, 340]])
+    z = {"ne": ne, "us": np.repeat([0, 1], 20), "n": np.r_[np.arange(100, 120), np.arange(1, 21)]}
+    z["R"] = np.r_[np.zeros(20), np.where(np.arange(20) >= 18, 5.0, 1.0)][:, None].astype(np.float32)
+    assert maps.observers(z, ne)[:, 0] == pytest.approx([0, 5], abs=1e-3)
+
+
+@pytest.mark.parametrize("degrees", [0, 20, 45, 70, 90])
+def test_front_of_a_spreading_species(degrees):
+    ne = np.array([(n, e) for n in range(660, 760) for e in range(310, 370)])
+    a = np.radians(degrees)
+    x = ne[:, 0] * np.cos(a) + ne[:, 1] * np.sin(a)
+    front = np.median(x) - 15 + 3.0 * np.arange(12)  # 30 km a period, 10 km a year
+    p = 1 / (1 + np.exp((x[:, None] - front) / 2))
+    assert change.speed(*change.fronts(p, ne), 0, 11) == pytest.approx(10, rel=0.1)
+
+
+def test_change_is_pale_where_uncertain():
+    assert change.fade(np.array([-0.5, 1, 2, -3, 9])).tolist() == [0, 0, 0.5, 1, 1]

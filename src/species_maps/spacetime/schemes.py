@@ -10,17 +10,32 @@ model: it tells species apart but not the common level.
 import numpy as np
 import polars as pl
 
-from species_maps import sources
-from species_maps.paths import RAW, ROOT
+from .. import names as taxa
+from .. import sources
+from ..paths import RAW
 
 GROUPS = "butterflies", "macros", "search", "micros"
 COVERED = "butterflies", "macros"
-BUTTERFLIES = "Papilionidae Hesperiidae Pieridae Lycaenidae Riodinidae Nymphalidae".split()
+BUTTERFLIES = ["Papilionidae", "Hesperiidae", "Pieridae", "Lycaenidae", "Riodinidae", "Nymphalidae"]
 # found by looking for larvae, mines and cases, or by special means, more than in the way of other micros
-SEARCH = (
-    "Eriocraniidae Nepticulidae Opostegidae Heliozelidae Tischeriidae Bucculatricidae Gracillariidae Coleophoridae "
-    "Elachistidae Lyonetiidae Bedelliidae Douglasiidae Incurvariidae Prodoxidae Psychidae Sesiidae"
-).split()
+SEARCH = [
+    "Eriocraniidae",
+    "Nepticulidae",
+    "Opostegidae",
+    "Heliozelidae",
+    "Tischeriidae",
+    "Bucculatricidae",
+    "Gracillariidae",
+    "Coleophoridae",
+    "Elachistidae",
+    "Lyonetiidae",
+    "Bedelliidae",
+    "Douglasiidae",
+    "Incurvariidae",
+    "Prodoxidae",
+    "Psychidae",
+    "Sesiidae",
+]
 # name: file, years, least effort of a place and year (nights, days, walks), group, does it have a known effort all along
 SERIES = {
     "nocturna": ("nocturna", 1991, 2026, 30, "macros", True),
@@ -33,16 +48,19 @@ COLLECTIONS = "HR.4511", "HR.175", "HR.3431"
 STEADY = [x[-1] for x in SERIES.values()]
 
 
-def names():
+def families():
     """Species name -> family, by the names of laji.fi today."""
-    t = pl.read_csv(ROOT / "static/names_lepidoptera.csv").unique("name")
+    t = pl.read_csv(taxa.PATH).unique("name")
     return dict(zip(t["name"], t["family"], strict=True))
 
 
-def group(sp):
-    """Number of the group of each species."""
-    fam, W = names(), pl.read_parquet(ROOT / "data/runs/lepidoptera-2026/shares.parquet")
-    night = dict(W.filter(pl.col("component") == "c1").select("grp", "share").iter_rows())
+def group(sp, shares):
+    """Number of the group of each species. shares: of families in the effort components; macros are the families that go with
+    the owlet moths, that is, come to light."""
+    fam = families()
+    owlets = [g for n, g in sp.select("species", "grp").iter_rows() if fam.get(n) == "Noctuidae"]
+    night = shares.filter(pl.col("grp") == max(set(owlets), key=owlets.count)).sort("share")["component"][-1]
+    night = dict(shares.filter(pl.col("component") == night).select("grp", "share").iter_rows())
 
     def one(species, grp):
         f = fam.get(species)
@@ -53,7 +71,7 @@ def group(sp):
 
 def known():
     """Names in use in the observations, and for other names in the schemes the one with the same epithet, if only one."""
-    obs = pl.read_parquet(ROOT / "data/obs/laji_latest.parquet", columns=["species"])["species"].unique()
+    obs = sources.load("laji_latest")["species"].unique()
     by = {}
     for n in obs:
         by.setdefault(n.split()[-1], []).append(n)
@@ -135,10 +153,9 @@ def without(d, merge=None):
     )
 
 
-def rows(sq, sp, first, step, merge=None):
+def rows(sq, sp, group, first, step, merge=None):
     """Rows of the schemes: square s, period t, kind, place, h = log effort (centred), Y found, M covered by the scheme
-    (both rows x species)."""
-    g = group(sp)
+    (both rows x species). group: of the species."""
     y = pl.concat([effort(k).with_columns(kind=pl.lit(i)) for i, k in enumerate(KINDS)])
     y = y.join(sq, on=["n", "e"]).sort("kind", "place", "year").with_row_index("i")
     c = pl.concat([catch(k, merge or {}).select("species", "place", "year") for k in KINDS]).unique()
@@ -150,13 +167,13 @@ def rows(sq, sp, first, step, merge=None):
     Y[c["i"].to_numpy(), c["a"].to_numpy()] = 1
     h = y.select(pl.col("h").log() - pl.col("h").log().mean().over("kind")).to_series().to_numpy()
     kind = y["kind"].to_numpy()
-    return dict(
-        s=y["s"].to_numpy().astype(np.int64),
-        t=((y["year"] - first) // step).to_numpy(),
-        year=y["year"].to_numpy(),
-        kind=kind,
-        place=(y["place"].rank("dense") - 1).to_numpy().astype(np.int64),
-        h=h,
-        Y=Y,
-        M=np.stack([g == GROUPS.index(x[4]) for x in SERIES.values()])[kind],
-    )
+    return {
+        "s": y["s"].to_numpy().astype(np.int64),
+        "t": ((y["year"] - first) // step).to_numpy(),
+        "year": y["year"].to_numpy(),
+        "kind": kind,
+        "place": (y["place"].rank("dense") - 1).to_numpy().astype(np.int64),
+        "h": h,
+        "Y": Y,
+        "M": np.stack([group == GROUPS.index(x[4]) for x in SERIES.values()])[kind],
+    }

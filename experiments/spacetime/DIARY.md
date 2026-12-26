@@ -3,6 +3,21 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, night: moved into the package
+
+The model is now `src/species_maps/spacetime/`, run by `maps model`. Entries below name the files as they were: `spacetime.py` is
+fit.py, data.py and smooth.py; `extra.py` added.py; `now.py` and `fields.py` maps.py; `draw_change.py` atlas.py; `final.py` is `maps model`.
+No setting was changed. On the same input the moved code gives the old fit to the last digit. Then the effort components were learnt
+from the whole present download (they were from an earlier run without the border records), and everything refitted. Against the
+published maps: median correlation 0.9998 (5%: 0.995), log area ratio -0.002 +- 0.015, changes 1.000 (0.996), 849 clear national changes
+against 841, none with the opposite sign.
+
+Length of fronts: by neighbours in two directions it was 21% too short for a front straight from west to east, and its speed 27% too high.
+Now in four directions, within 5 to 6%. Speeds in change.csv fall by 3% in the median.
+
+`check_zero.py` with fit 0, which has seen the traps: left in macros +0.06 +- 0.04, to 2006 +0.25 +- 0.11, in the north +0.14 +- 0.06;
+butterflies on transects -0.08 +- 0.10.
+
 ## 2026-12-26, late night: species added afterwards, and the site
 
 `extra.py` fits even and odd years of the two-year species, and Leptidea juvernica from 2012, to finished fits: shared parts fixed, own

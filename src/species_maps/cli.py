@@ -18,10 +18,16 @@ def main() -> None:
         s = sub.add_parser(step, help=text)
         s.add_argument("project", choices=project.names())
         s.add_argument("--cores", type=int, default=8)
-    s = sub.add_parser("web", help="make the web site from the maps of experiments/spacetime/now.py")
+    s = sub.add_parser("model", help="fit the model of all species through time, for the site and the atlas")
+    s.add_argument("--runs", type=int, default=8)
+    s = sub.add_parser("web", help="make the web site from the maps of `model`")
     s.add_argument(
         "--out", type=Path, help="folder, if not output/web, which is the one that `publish` takes"
     )
+    sub.add_parser(
+        "site", help="everything from the download to the web site: ingest laji_latest, model, web"
+    )
+    sub.add_parser("atlas", help="draw the PDF of the maps of change")
     s = sub.add_parser("ingest", help="rebuild data/obs from data/raw")
     s.add_argument("source", nargs="*", metavar="SOURCE")
     s = sub.add_parser("fetch", help="download Lepidoptera records from laji.fi (needs LAJI_TOKEN)")
@@ -42,6 +48,23 @@ def main() -> None:
 
         print(laji.fetch(a.first_year, a.last_year))
         print(laji.fetch_border(a.first_year, a.last_year))
+        from .spacetime import monitoring
+
+        print(monitoring.fetch(a.last_year))
+    elif a.step == "model":
+        from . import spacetime
+
+        spacetime.run(a.runs)
+    elif a.step == "site":
+        from . import spacetime, web
+
+        sources.load("laji_latest", rebuild=True)
+        spacetime.run()
+        print(web.build())
+    elif a.step == "atlas":
+        from .spacetime import atlas
+
+        atlas.draw()
     elif a.step == "web":
         from . import web
 

@@ -3,9 +3,8 @@
 meta.json     squares, outline, and for each species its names, groups, numbers and dots
 patterns.gz   the maps as patterns and loadings, one byte a number (see pack)
 
-The model gives a map for each species and period (data/runs/spacetime_now.npz, from experiments/spacetime/now.py). They are sums
-of few patterns on the logit scale, so the browser gets those and computes the maps. No server is needed, only something
-that serves files.
+The model gives a map for each species and period (spacetime/maps.py). They are sums of few patterns on the logit scale, so
+the browser gets those and computes the maps. No server is needed, only something that serves files.
 """
 
 import gzip
@@ -23,24 +22,22 @@ from scipy.cluster.hierarchy import leaves_list, linkage
 from scipy.spatial.distance import pdist
 from scipy.special import expit
 
-from . import draw, grid, names, project, sources
-from .paths import OUTPUT, RAW, ROOT, RUNS, STATIC
+from . import draw, grid, names, sources
+from .paths import OUTPUT, RAW, ROOT, STATIC
+from .spacetime.change import EARLY, LATE, fade
+from .spacetime.data import KNOWN, STEP, Y0
+from .spacetime.maps import ENOUGH
+from .spacetime.maps import FILE as MAPS
 
 PAGE = ROOT / "web"
 OUT = OUTPUT / "web"
-MAPS = RUNS / "spacetime_now.npz"
-EASY, MACROS, MICROS = (
-    "lepidoptera-2026",
-    "macrolepidoptera-2026",
-    "microlepidoptera-2026",
-)  # lists of species
-GROUPS = {  # families, lists or "family list"; the texts are in web/app.js
-    "easy": [EASY],
+GROUPS = {  # families, lists of static/site_species.csv or "family list"; the texts are in web/app.js
+    "easy": ["easy"],
     "butterflies": ["Papilionidae", "Hesperiidae", "Pieridae", "Nymphalidae", "Lycaenidae"],
-    "owlets": ["Noctuidae", f"Erebidae {MACROS}"],  # Noctuidae in the old sense
+    "owlets": ["Noctuidae", "Erebidae macros"],  # Noctuidae in the old sense
     "geometers": ["Geometridae"],
     "others": ["Hepialidae", "Cossidae", "Limacodidae", "Zygaenidae", "Sesiidae", "Uraniidae"]
-    + [f"Sphingidae {MACROS}"],
+    + ["Sphingidae macros"],
     "tortricoidea": ["Tortricidae"],
     "pyraloidea": ["Pyralidae", "Crambidae"],
     "gelechioidea": [
@@ -90,16 +87,14 @@ GROUPS = {  # families, lists or "family list"; the texts are in web/app.js
     ],
 }
 FEW = 10  # squares; with fewer, a new square can change the map a lot. Micros need as many to be on the page
-ENOUGH = 30  # squares to show change
 STANDING, MOVING, DOUBT = (
     60,
     16,
     20,
 )  # patterns of the maps, of their changes in time, and of the uncertainty of change
-FIRST, STEP = 1991, 3  # years of the periods
 RECENT = 2021
 DOTS = 1.4, 3.3  # diameter in squares: on a map, and where there is no map
-SPLIT = {"Leptidea sinapis": "Leptidea juvernica"}  # the records of the first include the second
+SPLIT = {old: new for new, old in KNOWN["merge"].items()}  # the records of the first include the second
 
 
 def build(out: Path = OUT) -> Path:
@@ -127,7 +122,7 @@ def publish() -> str:
     The working tree and the index of this repo are not touched.
     """
     if not (OUT / "index.html").exists():
-        raise SystemExit("no site yet: run `maps web <project>`")
+        raise SystemExit("no site yet: run `maps web`")
     (OUT / ".nojekyll").touch()  # serve the files as they are
     with tempfile.TemporaryDirectory() as tmp:
         env = os.environ | {"GIT_INDEX_FILE": f"{tmp}/index"}
@@ -179,12 +174,6 @@ def pack(x: np.ndarray, sd: np.ndarray, sure: np.ndarray) -> tuple[dict, bytes]:
     return {"parts": sizes, "level": round3(level), "base": round3(base)}, b"".join(raw)
 
 
-def fade(ratio: np.ndarray) -> np.ndarray:
-    """How strongly a change is shown, by its size in standard deviations: 0 up to one, 1 from three on. As in web/app.js."""
-    t = np.clip((ratio - 1) / 2, 0, 1)
-    return t * t * (3 - 2 * t)
-
-
 def data() -> tuple[dict, bytes]:
     z = np.load(MAPS)
     at = {k: i for i, k in enumerate(z["species"])}
@@ -194,11 +183,12 @@ def data() -> tuple[dict, bytes]:
     row = {k: i for i, k in enumerate(fits)}
     ix = [at[k] for k in fits]
     x, sd, sq, size = (z[k][ix] for k in ("x", "sd", "sq", "size"))
+    x = x.astype(np.float32)
     sure = np.flatnonzero((sq >= ENOUGH) & ~np.isin(fits, list(SPLIT.values())))
     patterns, packed = pack(x, sd, sure)
     p = expit(x)
-    now, then = p[..., -2:].mean(2), p[..., :3].mean(2)
-    ratio = np.abs(x[..., -2:].mean(2) - x[..., :3].mean(2)) / np.maximum(sd, 1e-3)
+    now, then = p[..., LATE].mean(2), p[..., EARLY].mean(2)
+    ratio = (x[..., LATE].mean(2) - x[..., EARLY].mean(2)) / np.maximum(sd, 1e-3)
     net = ((now - then) * fade(ratio)).mean(1)
     squares = z["ne"]
     seen = sources.load("laji_latest").select("species", "n", "e", "year").unique()
@@ -242,10 +232,12 @@ def data() -> tuple[dict, bytes]:
         if two := years(k):
             s["years"] = {("even", "odd")[int(f[-1])]: one_map(f, k, int(f[-1])) for f in two}
         out.append(s)
-    families = t.unique("family", keep="first", maintain_order=True).select("family", "family_fi", "family_sv", "family_en")
+    families = t.unique("family", keep="first", maintain_order=True).select(
+        "family", "family_fi", "family_sv", "family_en"
+    )
     meta = {
-        "years": [FIRST, FIRST + STEP * x.shape[2] - 1],
-        "first": FIRST,
+        "years": [Y0, Y0 + STEP * x.shape[2] - 1],
+        "first": Y0,
         "step": STEP,
         "downloaded": max((d.name[5:] for d in RAW.glob("laji_20*-*-*") if d.is_dir()), default=None),
         "few": FEW,
@@ -282,16 +274,13 @@ def species(z) -> pl.DataFrame:
     fitted = pl.DataFrame({"species": z["species"], "sq": z["sq"]}).filter(
         ~pl.col("species").str.contains("_")
     )
-    lists, book = {}, {}
-    known = set(sources.load("laji_latest")["species"].unique())
-    for name in (MICROS, MACROS, EASY):
-        p = project.load(name)
-        lists |= {k: name for k in p.species if k in known}
-        book |= p.book_names
-    t = pl.DataFrame({"species": sorted(set(lists) | set(fitted.filter(pl.col("sq") >= FEW)["species"]))})
-    text = lambda d: pl.col("species").replace_strict(d, default=None, return_dtype=pl.String)
+    lists = pl.read_csv(STATIC / "site_species.csv")
+    known = sources.load("laji_latest")["species"].unique()
+    lists = lists.filter(pl.col("species").is_in(known.implode())).select("species", "list", "book_name")
+    t = pl.concat([lists["species"], fitted.filter(pl.col("sq") >= FEW)["species"]]).unique().to_frame()
     return (
-        t.with_columns(list=text(lists).fill_null(""), book_name=text(book))
+        t.join(lists, on="species", how="left")
+        .with_columns(pl.col("list").fill_null(""))
         .with_columns(mapped=pl.col("species").is_in(fitted["species"].to_list()))
         .join(ids, on="species")
         .join(now, on="mx")
