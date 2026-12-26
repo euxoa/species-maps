@@ -242,7 +242,7 @@ def data() -> tuple[dict, bytes]:
         if two := years(k):
             s["years"] = {("even", "odd")[int(f[-1])]: one_map(f, k, int(f[-1])) for f in two}
         out.append(s)
-    families = t.unique("family", keep="first").select("family", "family_fi", "family_sv", "family_en")
+    families = t.unique("family", keep="first", maintain_order=True).select("family", "family_fi", "family_sv", "family_en")
     meta = {
         "years": [FIRST, FIRST + STEP * x.shape[2] - 1],
         "first": FIRST,

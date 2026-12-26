@@ -73,7 +73,7 @@ Next, in this order:
 
 1. What is left in macros to 2006 (+0.25 per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
    series of its own.
-2. The site is built from this model (`maps web`) but not published yet. Then: move the model into the package in place of the old engine,
+2. The site is made from this model (`maps web`). Next: move the model into the package in place of the old engine,
    one command from data to site, and rewrite METHOD.md, which still tells of the old one. Open: whether the north, where the old
    maps still rank species slightly better, can be improved.
 3. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up

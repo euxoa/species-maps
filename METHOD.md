@@ -1,5 +1,9 @@
 # The method
 
+> **This describes the earlier maps.** Since 26 December 2026 the web site uses a new model, which follows all species together
+> through 1991–2026 and shows change. It is outlined in [IDEAS.md](IDEAS.md) ("Smooth decomposition of the records"), with its tests in the
+> [diary](experiments/spacetime/DIARY.md). This text will be rewritten for it.
+
 How the maps are made, step by step, with the formulas. The code is short, and each section names the file that does
 the work. Examples are from the map set `lepidoptera-2024`: records of Finnish Lepidoptera in 2000–2023.
 
