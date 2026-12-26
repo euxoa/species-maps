@@ -31,10 +31,37 @@ stable species give the level to 0.03 to 0.09 doublings per decade. Splits (Lept
 Maps of change (`change.py`, `draw_change.py`): gains and losses from 1991-99 to 2021-26 for 1,860 species with 30 squares
 or more, with uncertainty from eight fits with random weights for 50 km blocks, and speeds of fronts. In blocks where the
 species was hidden, the change that trends add beyond effort is seen at 0.71 (+- 0.02) of its predicted size: right in
-direction, too large by a third or so. Do not test change by the plain correlation of predicted and seen: most of what is
+direction, but predicted 1.4 times too large. Do not test change by the plain correlation of predicted and seen: most of what is
 seen is a change of effort, and maps that stand still do almost as well. The model's date of arrival and the first record
 in well-searched squares correlate by 0.5 to 0.6 for the big spreaders, 0.3 for the median one. Fronts mean nothing for
 migrants (Helicoverpa armigera) or outbreaks (Lymantria).
+
+The model as it is, in `spacetime.py` (logit scale; 2,403 species, 21,819 square-periods, 12 periods of three years, 1991 to
+2026):
+
+- Nature, standing: 20 patterns over the map times loadings of species. Smooth: Matern 3/2, 300 km plus some 100 km.
+- Nature, time: a curve for each species, the same in all the country, and 8 patterns of map (250 km) x curve in time x
+  loadings. Curves: Matern 3/2 over 4 periods (12 years), centred, so nothing in them makes a trend go on.
+- Observers, known effort: the species count of the square-period, weighted by the three LDA components of families as in
+  METHOD.md, through a curve with three coefficients for each species.
+- Observers, free: 10 factors with a value for each square and one for each square-period, times loadings of species. No
+  smoothness in space or time, no groups given; they find butterflies against moths and so on by themselves.
+- Observers, trend: the linear gauge above, one number for the country, after the fit.
+- Missing: a drift of observers that is smooth, regional and for one group only (micros in some region) would still look
+  like nature. All prior strengths of the time part were set by hand.
+
+Next, in this order:
+
+1. Sizes of change. Tune the strengths of the species curves (2) and of the patterns (`lamC` 3), and the 12 years, on one set
+   of hidden blocks (`check_change.py`), for log loss and for seen per predicted = 1; confirm on another set. Average the runs
+   for the prediction, since the noise of a single one also lowers that number. See if it depends on how common the species
+   is, or on own data nearby (hide periods and not whole blocks). Only then shrink what is left, by species, with the
+   spread between runs. Redo the atlas.
+2. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
+   (p = 1/2 in the 1990s) as a dotted line where the change is certain, and the map of change as a second view. First compare
+   with the present maps on the same left-out squares: the 8% is for the version without time. Open: some 550 species with
+   under 30 squares, two-year species, 2026 being incomplete, and that the prior pulls the last period to the mean.
+3. Competition; the monitoring schemes; a regional drift by group.
 
 Later: calibrate with the national monitoring schemes of butterflies and moths, if their data can be had. Look for
 competition between species of a genus where one rises and the other falls (`suspects.py`); climate, habitat and mixed-up
