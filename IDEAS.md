@@ -10,6 +10,15 @@ species count saturates. With a trend *b* that is linear on the logit scale, an 
 each species by the slope *k* of its own effort curve times the same amount, so compare *b*/*k*, and only within one
 kind of effort. A constant *b* on a sloping surface is a front moving at speed *b* / |slope|, which gives the arrows.
 
+**Smooth decomposition of the records** (`experiments/spacetime`, December 2026; under way). All species fitted together
+from the raw records, not from finished maps: some 25 smooth patterns, plus 10 factors that are free in each square and
+stand for the observers. On the left-out squares of `maps test` the log loss is 8% lower than now (folds not used for
+tuning), in every class of rarity. It sees the related species of a left-out square, the present model only their number.
+With three-year periods, a smooth curve for each species and patterns of map x curve predict hidden blocks better than
+maps that stand still. The known spreaders are all in the top 2% of growth. The sums are fairly stable between random
+starts (correlation 0.85 to 0.9), but the single patterns are not, so do not interpret them one by one. Open: smooth changes
+in what observers report look like changes in nature.
+
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or
 smoothing in the space of climate and vegetation instead of the map. An LDA of species by square with 20 to 50
