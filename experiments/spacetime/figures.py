@@ -12,6 +12,7 @@ from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.special import expit
 
+import gauge
 from species_maps import engine, grid
 
 ROOT = Path(__file__).parents[2]
@@ -157,11 +158,14 @@ good = z["n"] > np.quantile(z["n"], 0.95)
 rough = z["R"][good].mean(0)
 
 
+drift = gauge.correction(z, gauge.load(sys.argv[1])[1])[0]  # of the observers: see gauge.py
+
+
 def field(a):
     E = np.maximum(0.6 * Estar @ z["Wa"][a], 1)
     F = engine.effort_curve(E)
     x = z["b"][a] + F @ z["G"][a] + z["S"] @ z["A"][a] + z["U"][a] @ rough
-    return expit(x[:, None] + z["own"][:, a][None] + z["D"] @ z["C"][a])
+    return expit(x[:, None] + z["own"][:, a][None] + z["D"] @ z["C"][a] - drift[:, a][None])
 
 
 R = np.array([field(a).mean(0) for a in range(len(names))]) * len(ne)  # squares per period

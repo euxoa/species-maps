@@ -1,0 +1,16 @@
+# What experts know about single species. Names as in the data. Used by the trend model.
+
+# Species taken to be stable in Finland since the 1990s, in numbers and not only in range. They set the common level of
+# the trends. While the list is empty, the level is set so that most species stand still.
+stable = []
+
+# Close pairs whose records may be mixed up: trends of either are not to be trusted alone. Nothing is done to them.
+doubtful = [
+  ["Epirrhoe rivata", "Epirrhoe galiata"],
+  ["Zygaena viciae", "Zygaena lonicerae"],
+  ["Apotomis sororculana", "Apotomis infida"],
+]
+
+# Split during the period: counted as one species.
+[merge]
+"Leptidea juvernica" = "Leptidea sinapis"

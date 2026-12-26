@@ -19,11 +19,18 @@ maps that stand still. The known spreaders are all in the top 2% of growth. The 
 start to the next: turn them to principal axes before reading them (the first four static ones and the first one of change
 are then the same, correlation 0.95 or more). A prior that decays over the patterns did not help.
 
-Trends are known only up to a gauge: a drift of the observers, times how much each species depends on them. If most species
-stand still, that is at most 10 to 14% of the variance of the trends, and about three quarters or less of it is a straight
-line in time; the rest is small. The common level is an assumption, and matters: if the effort behind a listed species had
-really changed by half a doubling since the 1990s, 71% or 34% of species would be growing, and not about half. Stable species
-chosen by experts would settle it. Splits (Leptidea juvernica from L. sinapis) are another matter: merge them.
+Trends are known only up to a gauge: a steady drift of the observers, times how much each species depends on effort.
+`gauge.py` takes it out as one straight line, set so that most species stand still, or by the stable species listed in
+`species.toml` (none yet). Tested with planted drifts, half of the records dropped in the 1990s and none now, of all species
+or of micros only: counts shift by 0.15 to 0.17 per decade on the log scale, corrected trends by 0.06 at most and 0.02 for
+the micros-only drift. The observer factors do most of that work; correcting along them once more made runs less alike.
+The level is an assumption without the list, and matters: had effort behind a listed species really changed by half a
+doubling since the 1990s, about 70% or a third of species would be growing, and not half. By simulation, 10 to 20 really
+stable species give the level to 0.03 to 0.09 doublings per decade. Splits (Leptidea juvernica from L. sinapis) are merged.
+
+Later: calibrate with the national monitoring schemes of butterflies and moths, if their data can be had. Look for
+competition between species of a genus where one rises and the other falls (`suspects.py`); climate, habitat and mixed-up
+identifications look the same, so timing within squares would have to show it.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or

@@ -11,6 +11,8 @@ Test: a species is hidden in random (50 km block, period) cells, 20% of them; th
 
 import argparse
 import time
+import tomllib
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -22,11 +24,24 @@ from species_maps import engine
 dev = static.dev
 Y0, STEP = 1991, 3
 PERIODS = 12
-MERGE = {"Leptidea juvernica": "Leptidea sinapis"}  # split from sinapis midway: one species for trends
+MERGE = tomllib.loads((Path(__file__).parent / "species.toml").read_text())["merge"]
 DECAY = 0.0  # pattern j gets prior precision 1 + DECAY * j, to fix the rotation; 0.15 made runs no more alike
 
 
-def load():
+def plant(d, share, what):
+    """Drop records at random, half of them in the first period and none in the last: a known drift of the observers.
+    what: all, or micros (species that belong mostly to the third effort component)."""
+    first = share.sort("share", descending=True).group_by("grp", maintain_order=True).first()
+    hit = (
+        pl.lit(True)
+        if what == "all"
+        else pl.col("grp").is_in(first.filter(pl.col("component") == "c3")["grp"].implode())
+    )
+    keep = pl.Series(np.random.default_rng(5).random(len(d)))
+    return d.filter(~hit | (keep > 0.5 * (1 - pl.col("t") / (PERIODS - 1))))
+
+
+def load(planted=None):
     d = (
         pl.read_parquet(static.OBS)
         .with_columns(pl.col("species").replace(MERGE))
@@ -34,6 +49,8 @@ def load():
         .with_columns(t=(pl.col("year") - Y0) // STEP)
     )
     share = pl.read_parquet(static.RUNS + "lepidoptera-2026/shares.parquet")
+    if planted:
+        d = plant(d, share, planted)
     comp = sorted(share["component"].unique())
     W = share.pivot("component", index="grp", values="share")
     sp = (
@@ -163,8 +180,8 @@ def time_root(scale=4.0):
     return (V[:, k] * np.sqrt(w[k])).astype(np.float32)
 
 
-def data():
-    sq, sp, u, Y, Es, Wa = load()
+def data(planted=None):
+    sq, sp, u, Y, Es, Wa = load(planted)
     xy = sq.select("n", "e").to_numpy().astype(float)
     t = lambda x, ty=torch.float32: torch.tensor(np.asarray(x).copy(), dtype=ty, device=dev)
     T = dict(

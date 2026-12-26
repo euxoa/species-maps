@@ -1,9 +1,8 @@
 """Lists for an expert: possible splits and changes of identification, and candidates for stable species. suspects.py RUN RUN2"""
 
 import sys
-import numpy as np, polars as pl
+import numpy as np
 import gauge
-from species_maps.paths import STATIC
 
 zs = [gauge.load(f) for f in sys.argv[1:3]]
 z = zs[0][0]
@@ -11,7 +10,7 @@ names, n = z["species"], z["sq"]
 end = lambda x: x[-2:].mean(0) - x[:3].mean(0)
 north = z["ne"][:, 0]
 every = np.ones(len(north), bool)
-E = np.array([end(gauge.trend(a, every)) for a, _, _ in zs])
+E = np.array([end(gauge.trend(a, every) - gauge.correction(a, g)[0]) for a, g in zs])
 e = E.mean(0)
 ok = n >= 50
 print(
@@ -23,7 +22,7 @@ print(
         (E[0] - E[1])[ok].std() / 2**0.5,
     )
 )
-s = np.mean([g[:, 0] for _, _, g in zs], 0)
+s = np.mean([g[:, 0] for _, g in zs], 0)
 for d in (-1, -0.5, 0.5, 1):
     print(
         f"  if effort per listed species really changed by {d:+.1f} doublings: share of species growing {100 * np.mean(e[ok] - d * np.log(2) * s[ok] > 0):.0f}%"
@@ -51,14 +50,12 @@ for q, a, b in sorted(out, reverse=True)[:22]:
     print(f"  {names[a]:28s} {e[a]:+.1f} ({n[a]:4d} sq)   {names[b]:28s} {e[b]:+.1f} ({n[b]:4d} sq)")
 # quiet everywhere and in every period, whatever the gauge
 dev = np.zeros(len(names))
-for a, P, G in zs:
+for a, G in zs:
     m = n >= 50
     X = gauge.trend(a, every)
-    q = gauge.robust(G[m], X[:, m], np.ones(m.sum()))
-    regs = [
-        gauge.trend(a, (north >= lo) & (north < hi)) for lo, hi in (gauge.REG["south"], gauge.REG["middle"])
-    ]
-    for Y in [X, X - q @ G.T, *regs]:
+    h = gauge.correction(a, G)[0]
+    regs = [gauge.trend(a, (north >= lo) & (north < hi)) for lo, hi in ((660, 690), (690, 720))]
+    for Y in [X, X - h, *regs]:
         dev = np.maximum(dev, np.sqrt((Y**2).mean(0)))
 print("\nquietest common species (300+ squares): largest rms change under all gauges, by group")
 for g in np.unique(grp):
