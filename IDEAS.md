@@ -5,7 +5,7 @@ Not plans. The old scripts mentioned here are not in this repo (see CLAUDE.md, H
 **The model of the site** (`spacetime/`, METHOD.md; numbers of all tunings in `experiments/spacetime/DIARY.md`). Next, in this order:
 
 1. **Two-year species**: done, see `reports/two-year-cycles.md`, which also lists what an article would need. Left: show on the site where even
-   or odd years are good; *Erebia embla* just misses the limit but is likely a true one.
+   or odd years are good.
 2. **The north**, where the older model still ranks species slightly better in the best squares. Its maps
    of the same species are in `data/runs/*-2026` for comparison (their project files are in git at 8578ff0).
 3. What is left in macros to 2006 (+0.25 log odds per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a

@@ -34,6 +34,7 @@ The shading is therefore the probability of being recorded in a well-searched sq
 earlier model, one species at a time and without change.
 
 [METHOD.md](METHOD.md) explains each step in full, with the formulas.
+[reports/two-year-cycles.md](reports/two-year-cycles.md) tells which species are found more often every other year, some micros among them.
 
 ## Use
 

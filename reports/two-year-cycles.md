@@ -13,7 +13,7 @@ Code in [`experiments/cycles`](../experiments/cycles). A working report, not rev
   have searched only the web.
 - **The records show alternating years, not a life cycle.** A two-year development is the natural explanation, but only
   rearing, or larvae of two sizes in the same season, would prove it.
-- Of the 38 species our site used to call two-year species, 19 hold; 19 do not, or cannot be tested.
+- Of the 38 species our site used to call two-year species, 19 hold; 19 do not, or cannot be tested. One of the latter, *Erebia embla*, we keep by hand.
 
 ## The micros
 
@@ -136,7 +136,7 @@ The old list of the site came mostly from the books, and was partly guesswork.
   *Lycaena phlaeas*, *Trichiura crataegi*. With 100 to 250 finds: *Boloria chariclea*, *B. thore*, *B. titania*, *Lopinga achine*.
 - **Too few finds to tell:** *Xestia atrata*, *X. brunneopicta* (under 15), *Apantesis quenseli* (31).
 - **Unsure:** ***Erebia embla*** (P 0.78), *Cosmotriche lobulina* (0.60), *Erebia disa* (0.24). *E. embla* just misses the limit but is very likely a true one: it alternates in
-  Norway (even, 2.9), Estonia (odd, 3.6) and Sweden (even, 2.4).
+  Norway (even, 2.9), Estonia (odd, 3.6) and Sweden (even, 2.4). So it stays on the list of the site, added by hand: 41 species there.
 
 A species can have a two-year life cycle without alternating years, if both broods are equally strong. These species are off the list because their years are alike, not
 because we know how they develop.

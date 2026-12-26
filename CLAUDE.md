@@ -78,7 +78,8 @@ Ask before `publish`.
 - `static/site_species.csv`: species that are on the page however few their squares, with the list they came from ("easy" is the
   2024 book), whether they get maps of even and odd years, and the name in the book. Others need `FEW` squares (web.py).
   "macros" has the 46 Erebidae that used to be noctuids (Catocala, Hypena, Herminia...), and no Psychidae.
-- Two-year species there are those with P over 0.8 in `experiments/cycles` (`reports/two-year-cycles.md`), not those of the books.
+- Two-year species there are those with P over 0.8 in `experiments/cycles` (`reports/two-year-cycles.md`), not those of the books. *Erebia embla* (0.78)
+  was added by hand, as it alternates in the neighbouring countries too.
   Two of them have no list: they are on the page for their number of squares.
 - The browser computes the maps of the site from patterns and loadings (`web.pack`); `fade` is both in change.py and app.js.
 - Groups on the page (`GROUPS` in web.py) are families or lists and may overlap; their names are in web/app.js.
