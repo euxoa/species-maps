@@ -100,6 +100,7 @@ def sheet(species, file):
     fig, axs = plt.subplots(
         len(species),
         4,
+        squeeze=False,
         figsize=(9, 3.75 * len(species)),
         gridspec_kw=dict(
             wspace=0.02, hspace=0.1, left=0.01, right=0.99, top=1 - 0.5 / (3.75 * len(species)), bottom=0.005
@@ -136,6 +137,7 @@ def colours(species, file):
     fig, axs = plt.subplots(
         len(species),
         6,
+        squeeze=False,
         figsize=(12.6, 3.6 * len(species)),
         gridspec_kw=dict(wspace=0.02, hspace=0.1, left=0.01, right=0.99, top=0.95, bottom=0.005),
     )
