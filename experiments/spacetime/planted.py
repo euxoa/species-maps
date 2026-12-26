@@ -11,16 +11,16 @@ names, grp = z0["species"], gauge.groups(z0)
 
 
 def both(f):
-    """Slopes per decade (counts, fitted, two corrections), in the species order of run 0; nan for species lost by thinning."""
+    """Slopes per decade (counts, fitted, corrected), in the species order of run 0; nan for species lost by thinning."""
     z, G = gauge.load(RUNS + f + ".npz")
     X = gauge.trend(z)
     planted = f.partition("_")[2] or None
     _, sp, u, Y, _, _ = spacetime.load(planted)
     count = np.array([Y[u["t"].to_numpy() == t].sum(0, dtype=float) for t in range(len(X))])
     assert (sp["species"].to_numpy() == z["species"]).all()
-    rows = [np.log(count + 0.5), X, X - gauge.correction(z, G)[0], X - gauge.correction(z, G, types=True)[0]]
+    rows = [np.log(count + 0.5), X, X - gauge.correction(z, G)[0]]
     ix = {n: i for i, n in enumerate(z["species"])}
-    out = np.full((4, len(names)), np.nan)
+    out = np.full((3, len(names)), np.nan)
     at = [k for k, n in enumerate(names) if n in ix]
     out[:, at] = np.array([gauge.slopes(x) for x in rows])[:, [ix[names[k]] for k in at]]
     return out
@@ -35,7 +35,7 @@ for f, label in (
     x = both(f)
     ok = (z0["sq"] >= gauge.COMMON) & np.isfinite(x[0])
     print(f"\n{label}")
-    for k, name in enumerate(("counts only", "fitted", "+ level", "+ level, types")):
+    for k, name in enumerate(("counts only", "fitted", "+ level")):
         d = x[k] - base[k]
         shift = "  ".join(f"{g} {np.median(d[ok & (grp == g)]):+.3f}" for g in np.unique(grp))
         print(

@@ -3,9 +3,43 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, night: the monitoring schemes inside the fit
+
+New in `spacetime.py`: rows for the schemes (`schemes.py`), a drift of observers by group and region, a common change by group.
+Their records are taken out of the ordinary rows; before, they were 25 to 31% of species-square-years in 1997 to 2005, so
+their coming and going was itself a drift. Groups: butterflies, macros, search (miners, case-bearers, clearwings...), micros.
+
+`check_zero.py`: fits without the traps and forms of a third of the 50 km blocks; then the trend that is left there after the
+model's change, logits per decade (error with good and bad years). 0 is right.
+
+| model | macros all | to 2006 | from 2007 | south-west | south-east | north | spread between species | butterflies to 2008 |
+|---|---|---|---|---|---|---|---|---|
+| afternoon's, linear gauge (has seen the traps) | +0.32 | +0.59 | +0.25 | +0.10 | +0.21 | +0.47 | 0.33 | +0.04 |
+| drift, lamD 0.1 | +0.11 | +0.26 | +0.14 | -0.03 | +0.08 | +0.13 | 0.25 | +0.02 |
+| drift, lamD 1 | +0.11 | +0.27 | +0.15 | -0.04 | +0.07 | +0.15 | 0.25 | +0.01 |
+| drift, lamD 10 | +0.13 | +0.30 | +0.15 | -0.04 | +0.07 | +0.20 | 0.25 | +0.01 |
+| and common change, lamD 0.1 | +0.07 | +0.24 | +0.15 | -0.04 | +0.02 | +0.11 | 0.24 | +0.01 |
+| and common change, lamD 0.01 | +0.08 | +0.25 | +0.15 | -0.01 | +0.02 | +0.11 | 0.23 | +0.02 |
+| the same, lamD 0.1, time scale 2.5 periods | +0.07 | +0.24 | +0.14 | -0.03 | +0.04 | +0.10 | 0.25 | 0.00 |
+| late NAFI as its own series, common 1 | +0.08 | +0.22 | +0.15 | -0.03 | +0.03 | +0.11 | 0.25 | -0.01 |
+| **the same, common 10** | +0.09 | +0.24 | +0.14 | -0.03 | +0.04 | +0.12 | 0.25 | -0.02 |
+| error | 0.04 | 0.11 | 0.08 | 0.05 | 0.05 | 0.05 | | 0.13 |
+
+Sizes on hidden blocks (seed 12, 2 runs, lamD 0.1, before the change to late NAFI): seen per predicted 1.00 +- 0.01, best
+multiplier of the drift 1.06 +- 0.02, so the drift is in the data and not made up. Time scale 4 against 2.5 periods: log loss
+411925 against 411668, nothing else changes. Kept at 4.
+
+Went wrong on the way: NAFI was first taken out of the ordinary rows only to 2008, so that its later records came in as new
+observers in 2009, and 61% of butterflies seemed to decline. Now all of NAFI is out, and 2009 on is a series of its own with a
+drift of its own. After 2008 no scheme fixes the level of butterflies, and curves slide back to their mean over time where
+nothing holds them; `gauge.py` therefore holds most butterflies at their level of 2006 to 2008.
+
+The final refit with these settings (12 runs, planted drifts, `check_change.py` seed 12, atlas) was started at the end of this
+entry; its results belong here.
+
 ## 2026-12-26, evening: the monitoring schemes as a yardstick
 
-`monitoring.py nocturna|nafi` (4 minutes each), then `scheme.py nocturna|nafi FIRST LAST RUN`. Model: the settings of the
+`monitoring.py nocturna|nafi` (4 minutes each), then a comparison of slopes (since replaced by `check_zero.py`). Model: the settings of the
 afternoon, run 0. "Flat" is the model's trend, logit per decade, for species that the scheme says do not change: 0 is right.
 
 | scheme and years | places, place-years | species | correlation of trends | flat |

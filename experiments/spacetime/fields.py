@@ -36,9 +36,14 @@ class Fields:
         )  # observers of the best-searched squares
         self.drift = gauge.correction(z, G)[0]
 
+    def common(self, a):
+        return self.z["common"][:, :, self.z["group"][a]]
+
     def __call__(self, a):
         """Square x period, for species number a."""
         z = self.z
         F = engine.effort_curve(np.maximum(self.effort @ z["Wa"][a], 1))
         x = z["b"][a] + F @ z["G"][a] + z["S"] @ z["A"][a] + z["U"][a] @ self.rough
-        return expit(x[:, None] + z["own"][:, a][None] + z["D"] @ z["C"][a] - self.drift[:, a][None])
+        return expit(
+            x[:, None] + z["own"][:, a][None] + z["D"] @ z["C"][a] + self.common(a) - self.drift[:, a][None]
+        )

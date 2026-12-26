@@ -19,7 +19,7 @@ maps that stand still. The known spreaders are all in the top 2% of growth. The 
 start to the next: turn them to principal axes before reading them (the first four static ones and the first one of change
 are then the same, correlation 0.95 or more). A prior that decays over the patterns did not help.
 
-Trends are known only up to a gauge: a steady drift of the observers, times how much each species depends on effort.
+Without the schemes trends are known only up to a gauge: a steady drift of the observers, times how much each species depends on effort.
 `gauge.py` takes it out as one straight line, set so that most species stand still, or by the stable species listed in
 `species.toml` (none yet). Tested with planted drifts, half of the records dropped in the 1990s and none now, of all species
 or of micros only: counts shift by 0.15 to 0.17 per decade on the log scale, corrected trends by 0.06 at most and 0.03 for
@@ -41,7 +41,7 @@ seen is a change of effort, and maps that stand still do almost as well. The mod
 in well-searched squares correlate by 0.5 to 0.6 for the big spreaders, 0.3 for the median one. Fronts mean nothing for
 migrants (Helicoverpa armigera) or outbreaks (Lymantria).
 
-The model as it is, in `spacetime.py` (logit scale; 2,403 species, 21,819 square-periods, 12 periods of three years, 1991 to
+The model as it is, in `spacetime.py` (logit scale; 2,403 species, 19,547 square-periods and 13,983 rows of the schemes, 12 periods of three years, 1991 to
 2026):
 
 - Nature, standing: 20 patterns over the map times loadings of species. Smooth: Matern 3/2, 300 km plus some 100 km.
@@ -51,27 +51,25 @@ The model as it is, in `spacetime.py` (logit scale; 2,403 species, 21,819 square
   METHOD.md, through a curve with three coefficients for each species.
 - Observers, free: 10 factors with a value for each square and one for each square-period, times loadings of species. No
   smoothness in space or time, no groups given; they find butterflies against moths and so on by themselves.
-- Observers, trend: the linear gauge above, one number for the country, after the fit.
-- Missing: a drift of observers that is smooth, regional and for one group only (micros in some region) would still look
-  like nature.
+- Observers, drift: smooth in space (250 km) and time (12 years), as a factor on effort, for each of four groups: butterflies,
+  macros, micros, and those searched for (miners, case-bearers, clearwings). Only in the ordinary rows.
+- The national monitoring schemes in rows of their own, place x year, with known effort (nights, days) and effects of the
+  place: Nocturna for macros, NAFI for butterflies. They have no drift, so they tell drift from change, with a common
+  change for these two groups. NAFI from 2009 is a series of its own, with a drift, as its days became shallower.
+- What no scheme fixes: the level of micros and of the searched-for, where one straight line for each group (`gauge.py`) makes most
+  species stand still, and that of butterflies after 2008, where most are held at 2006 to 2008.
+- Missing: regional drift of micros and of the searched-for is estimated, but nothing independent checks it.
 - Priors of the time part: species curves 1 (was 2, which made them 10% too weak); loadings of the change patterns 3, times
   1 + 2000 / squares, as regional change of rare species was too large. The strength of the patterns (3 or 6) hardly
-  matters; the 12 years are untested. Averaging three fits lowers the hidden log loss by 1.4%, more than any prior did.
+  matters, nor do 12 years against 7. Averaging three fits lowers the hidden log loss by 1.4%, more than any prior did.
 
-The national monitoring schemes are in laji.fi and public (CC BY): Nocturna, moth traps since 1993, and NAFI, butterflies since
-1991 (`monitoring.py`). Against fixed traps the trends of night macros correlate by 0.83, but the zero is wrong: species
-that the traps find unchanged go down in the model, by 0.17 logits per decade, mostly before 2006 and mostly in the
-north. For butterflies up to 2008 the zero is right. So one straight line for the country is not enough. All tunings
-and their numbers are in `experiments/spacetime/DIARY.md`.
+The schemes are in laji.fi and public (CC BY): traps for moths since 1993, butterflies since 1991 (`monitoring.py`). In traps
+that the fit has not seen, the trend that the model misses fell from +0.32 to +0.09 (+- 0.04) logits per decade for macros, in the
+north from +0.47 to +0.12 (`check_zero.py`). All tunings and their numbers are in `experiments/spacetime/DIARY.md`.
 
 Next, in this order:
 
-1. The schemes inside the fit. (a) Take their records out of the ordinary rows and give them rows of their own, trap x period
-   and butterfly forms (to 2008), with known effort (nights, days) and a fixed effect of the place, and the same maps and
-   changes as the rest. (b) Instead of the linear gauge, a drift of observers for each group, smooth in space and time, that
-   acts only on the ordinary rows; the schemes then fix it for macros and butterflies. (c) A group of its own for miners and
-   case-bearers, whose recording grew more slowly than that of tortricids. No scheme fixes that or the other micros: there
-   keep "most stand still". Test: leave out a fifth of the traps, and see if the zero is right in them.
+1. A level for butterflies after 2008. Ask what NAFI's day entries mean, or use days with a complete list only.
 2. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
    (p = 1/2 in the 1990s) as a dotted line where the change is certain, and the map of change as a second view. First compare
    with the present maps on the same left-out squares: the 8% is for the version without time. Open: some 550 species with

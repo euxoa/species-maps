@@ -13,7 +13,7 @@ seeds, change, J, steps = map(int, sys.argv[1].split(",")), sys.argv[2], int(sys
 planted = sys.argv[5] if len(sys.argv) > 5 else None
 sq, sp, u, Y, Es, Wa, T = st.data(None if planted == "boot" else planted)
 for seed in seeds:
-    w = st.block_weights(u, seed) if planted == "boot" else None
+    w = st.block_weights(sq, u, seed) if planted == "boot" else None
     m = st.train(T, change, None, 20, J, 10, steps, seed=seed, weight=w)
     with torch.no_grad():
         c = lambda x: x.cpu().numpy()
@@ -23,6 +23,9 @@ for seed in seeds:
             own=c(T["Lt"] @ m.own.T * 0.7),
             D=c(m.changes()),
             C=c(m.C),
+            common=c(m.everywhere(m.common) * m.covered),  # square x period x group
+            drift=c(m.everywhere(m.drift)),
+            group=c(m.group),
             b=c(m.b),
             G=c(m.mu + m.G * m.lg.exp()),
             U=c(m.U),

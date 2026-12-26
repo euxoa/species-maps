@@ -1,6 +1,6 @@
 """Are predicted changes of the right size where the species was hidden?
 
-    check_change.py [--hide blocks|cells] [--seed 11] [--runs 1] lamO,lamC,scale,J,few ...
+    check_change.py [--hide blocks|cells] [--seed 11] [--runs 1] lamO,lamC,scale,J,few,lamD ...
 
 blocks: a fifth of the species is hidden in each 50 km block for all periods; cells: in each block and period separately, so
 that other periods of the same block help. For each choice of priors:
@@ -16,14 +16,13 @@ import argparse
 import time
 
 import numpy as np
-import polars as pl
 import torch
 
 import spacetime as st
 
 WELL = 40  # species in the square and period
 CLASSES = 50, 150, 500  # squares
-PARTS = "effort", "map", "square", "visit", "own", "change"
+PARTS = "effort", "map", "square", "visit", "drift", "own", "change"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("cfg", nargs="+")
@@ -37,14 +36,10 @@ ap.add_argument(
 arg = ap.parse_args()
 
 sq, sp, u, Y, Es, Wa, T = st.data()
-b = u.select(pl.struct(pl.col("n") // 5, pl.col("e") // 5).rank("dense") - 1).to_series().to_numpy()
+b = st.blocks(sq)[u["s"].to_numpy()]
 B = b.max() + 1
-if arg.hide == "blocks":
-    rng = np.random.default_rng(arg.seed)
-    H = (rng.random((B, 40)) < 0.2)[b][:, rng.integers(0, 40, len(sp))]
-else:
-    H = st.hidden(u, len(sp), arg.seed)
-hide = torch.tensor(H, device=st.dev)
+masks = st.hidden(sq, T, arg.hide, arg.seed)
+hide, H = masks[0], masks[0].cpu().numpy()
 cls = np.digitize(sp["sq"].to_numpy(), CLASSES)
 
 n, s, t = Y.sum(1), u["s"].to_numpy(), u["t"].to_numpy()
@@ -107,7 +102,7 @@ def seen(ms):
     for i in (i0, i1):
         x0, X = parts(ms, torch.tensor(i, device=st.dev))
         p.append(torch.sigmoid(x0 + X.sum(0)).cpu().numpy()[use])
-        q.append(torch.sigmoid(x0 + X[:4].sum(0)).cpu().numpy()[use])
+        q.append(torch.sigmoid(x0 + X[:5].sum(0)).cpu().numpy()[use])
     add = (p[1] - p[0]) - (q[1] - q[0])
     left = dy - (q[1] - q[0])
     k = b[i0][np.nonzero(use)[0]]
@@ -127,18 +122,18 @@ for cfg in arg.cfg:
     t0 = time.time()
     q = [float(x) for x in cfg.split(",")]
     T["Lt"] = torch.tensor(st.time_root(q[2]), device=st.dev)
-    k = dict(lamO=q[0], lamC=q[1], few=q[4])
+    k = dict(lamO=q[0], lamC=q[1], few=q[4], lamD=q[5])
     ms = [
         st.train(
             T,
             "cp",
-            hide,
+            masks,
             20,
             int(q[3]),
             10,
             arg.steps,
             seed=r,
-            weight=st.block_weights(u, r) if arg.boot else None,
+            weight=st.block_weights(sq, u, r) if arg.boot else None,
             **k,
         )
         for r in range(arg.runs)

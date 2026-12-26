@@ -1,12 +1,11 @@
 """The observer gauge: trends corrected for a steady drift of the observers. gauge.py RUN.npz [RUN2.npz ...]
 
-The fit does not change if all units of period t move by q(t) along the observer factors and the curve of each species
-by -U[a] . q(t). So trends are known only up to G[a] . q(t), with G = (slope of the effort curve, U). We take q to be a
-straight line in time: a curve does hardly better. Its slope is chosen so that most species stand still (a robust
-regression of the slopes on G). Stable species from species.toml, if any, then set the common level.
-
-Only the common level, the first column of G, is corrected. The observer factors of the fit already take up drifts that
-concern some species only (planted.py), and correcting along them as well made two runs less alike.
+For macros, and for butterflies to 2008, the monitoring schemes tell the drift from change, inside the fit (spacetime.py), and
+nothing is left to do here. After 2008 no scheme fixes the common level of butterflies, and the fit lets it slide back to its
+mean over time: there most species are taken to be as they were in 2006 to 2008, period by period. For the other micros and for the species that are searched for (schemes.GROUPS) nothing does, and trends are
+known only up to q(t) times the slope of the effort curve of each species. We take q to be a straight line in time, one for
+each of these groups, chosen so that most of its species stand still (a robust regression of the slopes in time on those
+of the effort curves), or its stable species, if species.toml has any.
 """
 
 import sys
@@ -15,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+import schemes
 from species_maps import engine
 
 KNOWN = tomllib.loads((Path(__file__).parent / "species.toml").read_text())
@@ -33,6 +33,7 @@ def trend(z, squares=None):
     """Mean change on the logit scale over some squares, period x species, centred over time."""
     squares = np.ones(len(z["ne"]), bool) if squares is None else squares
     x = z["own"] + np.einsum("stj,aj->ta", z["D"][squares], z["C"]) / squares.sum()
+    x = x + z["common"][squares].mean(0)[:, z["group"]]
     return x - x.mean(0)
 
 
@@ -58,34 +59,38 @@ def robust(G, x, rounds=100):
     return q
 
 
-def drift(b, G, common, stable=None, types=False):
-    """Drift per decade along the gauge, and the standard error of its common level (nan without stable species).
-
-    With types, along the observer factors too, and not only along the common level."""
-    q = np.zeros(G.shape[1])
-    use = slice(None) if types else slice(0, 1)
-    q[use] = robust(G[common][:, use], b[common])
-    if stable is None or not len(stable):
-        return q, np.nan
-    r, g = (b - G @ q)[stable], G[stable, :1]
+def drift(b, g, stable):
+    """Drift per decade, and its standard error (nan without stable species), from slopes in time and of effort curves."""
+    q = robust(g, b)
+    if not stable.any():
+        return q[0], np.nan
+    r, g = (b - g @ q)[stable], g[stable]
     rng = np.random.default_rng(0)
     draws = [robust(g[i], r[i])[0] for i in rng.integers(0, len(r), (300, len(r)))]
-    q[0] += robust(g, r)[0]
-    return q, np.std(draws)
+    return (q + robust(g, r))[0], np.std(draws)
 
 
-def correction(z, G, types=False):
-    """What to subtract from the logits: period x species. Also q and its standard error."""
-    ix = {n: i for i, n in enumerate(z["species"])}
-    if missing := [n for n in KNOWN["stable"] if n not in ix]:
+def correction(z, G):
+    """What to subtract from the logits: period x species. Also the drift by group and its standard error."""
+    if missing := [n for n in KNOWN["stable"] if n not in set(z["species"])]:
         raise ValueError(f"stable species not in the data: {missing}")
-    stable = np.array([ix[n] for n in KNOWN["stable"]], int)
-    q, se = drift(slopes(trend(z)), G, z["sq"] >= COMMON, stable, types)
-    return np.outer(times(z["own"].shape[0]), G @ q), q, se
+    stable, b = np.isin(z["species"], KNOWN["stable"]), slopes(trend(z))
+    q, se = np.zeros((2, len(schemes.GROUPS)))
+    for k, name in enumerate(schemes.GROUPS):
+        i = (z["group"] == k) & (z["sq"] >= COMMON)
+        if name not in schemes.COVERED:
+            q[k], se[k] = drift(b[i], G[i, :1], stable[i])
+    h = np.outer(times(len(z["own"])), G[:, 0] * q[z["group"]])
+    X, last = trend(z), 5  # the period 2006 to 2008
+    b = z["group"] == schemes.GROUPS.index("butterflies")
+    i = b & (z["sq"] >= COMMON)
+    for t in range(last + 1, len(X)):
+        h[t, b] = G[b, 0] * robust(G[i, :1], (X[t] - X[last])[i])[0]
+    return h, q, se
 
 
 def groups(z):
-    return np.array(["night macros", "day fliers", "micros"])[z["Wa"].argmax(1)]
+    return np.array(schemes.GROUPS)[z["group"]]
 
 
 if __name__ == "__main__":
@@ -94,11 +99,11 @@ if __name__ == "__main__":
         h, q, se = correction(z, G)
         ok, grp = z["sq"] >= COMMON, groups(z)
         raw, new = slopes(trend(z)), slopes(trend(z) - h)
-        print(f"\n{f}: {ok.sum()} species, stable list {len(KNOWN['stable'])}, level se {se:.2f}")
-        print(f"  common drift {q[0] / np.log(2):+.3f} doublings of effort per decade")
-        for g in np.unique(grp):
-            m = ok & (grp == g)
+        print(f"\n{f}: {ok.sum()} species, stable list {len(KNOWN['stable'])}")
+        for k, name in enumerate(schemes.GROUPS):
+            m = ok & (grp == name)
+            level = slopes((z["drift"][..., k]).mean(0)[:, None])[0] / np.log(2)
             print(
-                f"  {g:13s} median slope per decade: raw {np.median(raw[m]):+.2f}, corrected {np.median(new[m]):+.2f}"
+                f"  {name:12s}{m.sum():4d}  drift in the fit {level:+.2f} doublings of effort per decade, after it {q[k] / np.log(2):+.2f};"
+                f" median slope of species {np.median(raw[m]):+.2f}, corrected {np.median(new[m]):+.2f}"
             )
-        print(f"  correlation of raw and corrected slopes {np.corrcoef(raw[ok], new[ok])[0, 1]:.3f}")
