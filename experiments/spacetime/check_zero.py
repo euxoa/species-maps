@@ -1,6 +1,6 @@
 """Is the model's zero right? Trends that are left in places of the monitoring schemes after the model's change.
 
-    check_zero.py lamD,scale,common ...  fits without the traps and forms of a third of the 50 km blocks, three times
+    check_zero.py lamD,scale,common,steady ...  fits without the traps and forms of a third of the 50 km blocks, three times
     check_zero.py RUN.npz ...     finished runs; those have seen the places
 
 Each species gets a logistic regression in the scheme: place (ridge), log effort, time, and as an offset the change that the
@@ -79,7 +79,7 @@ def report(name, d):
             true = lambda b, v: np.sqrt(max(np.median((b - np.median(b)) ** 2) / 0.455 - np.median(v), 0))
             se = np.hypot(1.25 * b.std() / np.sqrt(len(b)), year)
             print(
-                f"  {scheme:9s}{label:11s}{len(good):4d} places {len(a):4d} species  left {np.median(b):+.2f}±{se:.2f},"
+                f"  {scheme:10s}{label:11s}{len(good):4d} places {len(a):4d} species  left {np.median(b):+.2f}±{se:.2f},"
                 f" spread {true(b, v):.2f}   without model {np.median(b0):+.2f}, spread {true(b0, v0):.2f}",
                 flush=True,
             )
@@ -99,7 +99,8 @@ for x in sys.argv[1:]:
         )
     else:
         d = np.zeros(z["Y"].shape, np.float32)
-        lamD, scale, common = map(float, x.split(","))
+        lamD, scale, common, steady = map(float, x.split(","))
+        schemes.STEADY[1] = bool(steady)
         T["Lt"] = torch.tensor(st.time_root(scale), device=st.dev)
         for k in range(3):
             keep = torch.tensor(third != k, device=st.dev)

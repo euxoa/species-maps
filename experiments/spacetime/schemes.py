@@ -1,9 +1,10 @@
 """The national monitoring schemes as rows for the model: places and years with known effort (data from monitoring.py).
 
-Nocturna, light traps by 1 km square, effort = nights: rows for macros only, as micros are recorded unevenly. NAFI,
-butterflies by 10 km square, effort = days. To 2008 it had forms for a year with complete lists. Then entries for single days
-took over, and their days are another thing, more and shallower: they are a series of their own, with a drift of its own in
-the model, so that they tell species apart but not the common level.
+Nocturna: light traps by 1 km square, effort = nights; rows for macros only, as micros are recorded unevenly.
+Transects: butterflies on farmland since 1999, by route, effort = walks. The same path, the same box around the observer.
+NAFI: butterflies by 10 km square, effort = days. To 2008 it had forms for a year with complete lists, then entries for single
+days took over, more and shallower. Its days are not a constant effort, so each part is a series with a drift of its own in the
+model: it tells species apart but not the common level.
 """
 
 import numpy as np
@@ -19,11 +20,12 @@ SEARCH = (
     "Eriocraniidae Nepticulidae Opostegidae Heliozelidae Tischeriidae Bucculatricidae Gracillariidae Coleophoridae "
     "Elachistidae Lyonetiidae Bedelliidae Douglasiidae Incurvariidae Prodoxidae Psychidae Sesiidae"
 ).split()
-# name: file, years, least effort of a place and year (nights, days), group, does it have a known effort all along
+# name: file, years, least effort of a place and year (nights, days, walks), group, does it have a known effort all along
 SERIES = {
     "nocturna": ("nocturna", 1991, 2026, 30, "macros", True),
-    "nafi": ("nafi", 1991, 2008, 3, "butterflies", True),
+    "nafi": ("nafi", 1991, 2008, 3, "butterflies", False),
     "nafi days": ("nafi", 2009, 2026, 3, "butterflies", False),
+    "transects": ("transects", 1999, 2026, 4, "butterflies", True),
 }
 KINDS = tuple(SERIES)
 STEADY = [x[-1] for x in SERIES.values()]
@@ -54,17 +56,27 @@ def known():
     for n in obs:
         by.setdefault(n.split()[-1], []).append(n)
     out = {}
-    for k in ("nocturna", "nafi"):
+    for k in {x[0] for x in SERIES.values()}:
         for n in pl.read_parquet(RAW / f"monitoring/{k}.parquet")["speciesScientificName"].unique():
             if n and n != "Chilo phragmitella" and n not in set(obs) and len(by.get(n.split()[-1], [])) == 1:
                 out[n] = by[n.split()[-1]][0]
     return out
 
 
+def read(file, what=""):
+    """A download, with `listed`: is it in the observations? Those have no records without a square, such as the routes that
+    cross a border. Here these get the square of their centre."""
+    d = pl.read_parquet(RAW / f"monitoring/{file}{what}.parquet").with_columns(listed=pl.col("lat") != "")
+    if file != "transects":
+        return d
+    c = pl.read_parquet(RAW / "monitoring/transects_places.parquet").select("namedPlaceId", "lat", "lon")
+    return d.drop("lat", "lon").join(c, on="namedPlaceId")
+
+
 def catch(kind, merge):
     """Records by species, place, square and year."""
     file, first, last = SERIES[kind][:3]
-    d = pl.read_parquet(RAW / f"monitoring/{file}.parquet").filter(
+    d = read(file).filter(
         pl.col("lat") != "", pl.col("speciesScientificName") != "", pl.col("year").is_between(first, last)
     )
     return place(d, kind).with_columns(
@@ -76,14 +88,18 @@ def catch(kind, merge):
 def place(d, kind):
     n, e = (pl.col(c).cast(pl.Float64).cast(pl.Int32) for c in ("lat", "lon"))
     k = 10 if kind == "nocturna" else 1
-    return d.with_columns(place=pl.format(kind + " {}:{}", n, e), n=n // k, e=e // k)
+    name = pl.col("namedPlaceId") if kind == "transects" else pl.format(kind + " {}:{}", n, e)
+    return d.with_columns(place=name, n=n // k, e=e // k)
 
 
 def effort(kind):
-    """Nights or days by place and year."""
+    """Nights, days or walks by place and year."""
     file, first, last, least = SERIES[kind][:4]
-    v = pl.read_parquet(RAW / f"monitoring/{file}_visits.parquet")
+    v = read(file, "_visits")
     v = v.filter(pl.col("lat") != "", pl.col("year").is_between(first, last))
+    if file == "transects":
+        h = pl.col("documentId").n_unique().cast(pl.Float64)
+        return place(v, kind).group_by("place", "n", "e", "year").agg(h=h).filter(pl.col("h") >= least)
     begin, end = (pl.col(c).str.slice(0, 10).str.to_date(strict=False) for c in ("begin", "end"))
     v = place(v.unique("gatheringId"), kind).with_columns(days=(end - begin).dt.total_days())
     if file == "nocturna":
@@ -101,7 +117,9 @@ def effort(kind):
 
 def without(d, merge=None):
     """The observations without the records that are rows of the schemes."""
-    gone = pl.concat([catch(k, merge or {}).select("species", "n", "e", "year", "records") for k in KINDS])
+    gone = pl.concat(
+        [catch(k, merge or {}).filter("listed").select("species", "n", "e", "year", "records") for k in KINDS]
+    )
     gone = gone.group_by("species", "n", "e", "year").agg(pl.col("records").sum())
     d = d.join(gone, on=["species", "n", "e", "year"], how="left")
     return (
@@ -112,7 +130,7 @@ def without(d, merge=None):
 
 
 def rows(sq, sp, first, step, merge=None):
-    """Rows of both schemes: square s, period t, kind, place, h = log effort (centred), Y found, M covered by the scheme
+    """Rows of the schemes: square s, period t, kind, place, h = log effort (centred), Y found, M covered by the scheme
     (both rows x species)."""
     g = group(sp)
     y = pl.concat([effort(k).with_columns(kind=pl.lit(i)) for i, k in enumerate(KINDS)])

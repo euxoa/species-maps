@@ -1,8 +1,7 @@
 """The observer gauge: trends corrected for a steady drift of the observers. gauge.py RUN.npz [RUN2.npz ...]
 
-For macros, and for butterflies to 2008, the monitoring schemes tell the drift from change, inside the fit (spacetime.py), and
-nothing is left to do here. After 2008 no scheme fixes the common level of butterflies, and the fit lets it slide back to its
-mean over time: there most species are taken to be as they were in 2006 to 2008, period by period. For the other micros and for the species that are searched for (schemes.GROUPS) nothing does, and trends are
+For butterflies and macros the monitoring schemes tell the drift from change, inside the fit (spacetime.py), and nothing is
+left to do here. For the other micros and for the species that are searched for (schemes.GROUPS) nothing does, and trends are
 known only up to q(t) times the slope of the effort curve of each species. We take q to be a straight line in time, one for
 each of these groups, chosen so that most of its species stand still (a robust regression of the slopes in time on those
 of the effort curves), or its stable species, if species.toml has any.
@@ -80,13 +79,7 @@ def correction(z, G):
         i = (z["group"] == k) & (z["sq"] >= COMMON)
         if name not in schemes.COVERED:
             q[k], se[k] = drift(b[i], G[i, :1], stable[i])
-    h = np.outer(times(len(z["own"])), G[:, 0] * q[z["group"]])
-    X, last = trend(z), 5  # the period 2006 to 2008
-    b = z["group"] == schemes.GROUPS.index("butterflies")
-    i = b & (z["sq"] >= COMMON)
-    for t in range(last + 1, len(X)):
-        h[t, b] = G[b, 0] * robust(G[i, :1], (X[t] - X[last])[i])[0]
-    return h, q, se
+    return np.outer(times(len(z["own"])), G[:, 0] * q[z["group"]]), q, se
 
 
 def groups(z):

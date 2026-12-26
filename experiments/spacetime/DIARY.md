@@ -3,6 +3,72 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, late: Syke's butterfly transects set the level
+
+Janne doubted that NAFI has a constant effort, and its guidance agrees: it asks for the number of days and the individuals
+seen, but says nothing of how to search, nor that the list be complete. Syke's transects on farmland (HR.3431, in laji.fi) have a
+fixed path, a box of 5 m around the observer and a walk at least every two weeks from May to August: 428 routes, 1999 to 2026,
+no year missing, 123 routes with 5 years or more, some 7 walks a year in the median route to 2010 and 9 to 15 after.
+
+`monitoring.py transects`; a series of its own, effort = walks (4 or more in the year), no drift: 413 routes, 1,981 route-years.
+NAFI to 2008 now has a drift too, as the later part had. The hold of butterflies at their level of 2006 to 2008 is gone from
+`gauge.py`. Raw species per route-year stay between 23 and 31 in all periods, without a clear trend.
+
+Went wrong on the way: 38 routes cross the border of a 10 km square and have no square in laji.fi. They were dropped at first,
+with 27% of all records and half of the recent ones. They now have the square of their centre (`transects_places.parquet`; the
+same as the square for all 390 that have one). Records without a square are not in the ordinary download, of any
+collection (`laji.parse` drops them). Counting only the six collections with most of them, that is some 6,000 records in
+1991-1999, 84,000 in 2000-2009, 145,000 in 2010-2019 and 185,000 in 2020-2026, the last some 8% of all.
+
+`check_zero.py 0.1,4,10,STEADY`, logits per decade left in unseen places, 0 is right:
+
+| NAFI to 2008 | transects all | from 2007 | south-west | south-east | north | spread | NAFI to 2008 | macros all | to 2006 | north |
+|---|---|---|---|---|---|---|---|---|---|---|
+| steady | +0.05 | +0.11 | +0.11 | -0.04 | +0.19 | 0.38 | -0.03 | +0.08 | +0.26 | +0.12 |
+| **drifts** | -0.02 | +0.04 | +0.07 | -0.10 | +0.06 | 0.37 | +0.03 | +0.08 | +0.25 | +0.12 |
+| no change at all | -0.13 | -0.09 | +0.21 | -0.30 | +0.05 | 0.66 | +0.08 | +0.17 | +0.43 | +0.31 |
+| error | 0.10 | 0.13 | 0.15 | 0.13 | 0.12 | | 0.14 | 0.04 | 0.11 | 0.06 |
+
+The two cannot be told apart by this test. "Drifts" was taken because the method of NAFI is not constant. Transects to 2006 alone
+say nothing (error 0.6). Weak: butterflies before 1999, where nothing steady exists, and species of forests and bogs.
+
+In these tables "left" is what the model misses: + means that species grew more in the traps or on the routes than the model says.
+
+The refit with these settings (12 runs in 13 minutes; checks and atlas 4 more):
+
+- Sizes on hidden blocks (seed 12, 2 runs): seen per predicted 1.00 +- 0.01, multiplier of the drift 1.04 +- 0.03, of the change
+  patterns 0.96, of species' own curves 1.07. By species under 50 squares: change patterns 1.14 +- 0.22.
+- Planted drifts of 0.15 to 0.18 per decade come out as -0.03 to -0.04 (all species) and -0.02 to +0.01 (micros only), the group
+  level included. Another random start alone moves the median by up to 0.055 (butterflies) and 0.02 (others), so the level of
+  butterflies is known to some 0.05 per decade at best.
+- Group medians of the log ratio 1991-99 to 2021-26, surely growing / declining: butterflies +0.04, 35 / 24 of 95; macros
+  +0.18, 393 / 137 of 754; micros 0.00, 186 / 191 of 759; searched-for -0.02, 62 / 55 of 252. With the one straight line of the
+  afternoon macros were -0.04, 248 / 301. Correlation with those changes 0.94; ten species went from surely down to surely up or
+  the other way, all of them macros but Favonius quercus.
+- Families: Tineidae 0 up, 13 down of 27; Coleophoridae 9 / 22 of 63; Nepticulidae 8 / 11 of 37; Sesiidae 5 / 1 of 12.
+- Janne's species keep their directions. Lycia pomonaria is weaker (-1.21 to -0.59). Tethea ocularis stands still in the
+  country (-0.05 +- 0.11) but declines around Parikkala (YKJ 680-685:361-365): p 0.37 in the 1990s, 0.21 in 2021-26, log ratio
+  -0.58 +- 0.29. Records there are few and no trap has it.
+- Many of the sure declines of butterflies are species of bogs and of the north (Pyrgus centaureae, Boloria eunomia, aquilonaris,
+  freija, Coenonympha tullia, Erebia embla, disa), just where the transects do not go.
+
+- Suspicious: several common butterflies lose ground in the same area, North Karelia. Raw shares there (YKJ 689-703:360-373), NAFI
+  square-years with 15 or more butterflies, 1991-99 / 2000-08 / 2009-17 / 2018-26, and transect-years, 1999-2005 / 2006-12 /
+  2013-19 / 2020-26 (22 routes, only 16 route-years in the last):
+
+  | species | NAFI | transects | the decline |
+  |---|---|---|---|
+  | Pieris brassicae | 0.40 0.39 0.18 0.12 | 0.38 0.21 0.09 0.31 | supported by NAFI |
+  | Pieris rapae | 0.39 0.55 0.32 0.26 | 0.68 0.38 0.45 0.50 | supported by NAFI, weakly |
+  | Papilio machaon | 0.71 0.60 0.54 0.51 | 0.19 0.41 0.45 0.31 | open |
+  | Anthocharis cardamines | 0.73 0.81 0.75 0.75 | 0.81 0.68 0.91 0.94 | not supported |
+  | Colias palaeno | 0.46 0.54 0.46 0.60 | 0.19 0.17 0.43 0.56 | not supported |
+
+  So some regional drift of butterfly observers is probably left there.
+
+A lead, not tested: Suomen suurperhosatlas (HR.209) has up to 87,000 records a year and stops in 1997. That may be behind what is
+left in macros to 2006 (+0.25).
+
 ## 2026-12-26, night: the monitoring schemes inside the fit
 
 New in `spacetime.py`: rows for the schemes (`schemes.py`), a drift of observers by group and region, a common change by group.
@@ -34,8 +100,7 @@ observers in 2009, and 61% of butterflies seemed to decline. Now all of NAFI is 
 drift of its own. After 2008 no scheme fixes the level of butterflies, and curves slide back to their mean over time where
 nothing holds them; `gauge.py` therefore holds most butterflies at their level of 2006 to 2008.
 
-The final refit with these settings (12 runs, planted drifts, `check_change.py` seed 12, atlas) was started at the end of this
-entry; its results belong here.
+The refit with these settings was stopped before its end, when the transects were found.
 
 ## 2026-12-26, evening: the monitoring schemes as a yardstick
 

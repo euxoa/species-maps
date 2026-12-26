@@ -1,9 +1,11 @@
-"""Download the national monitoring schemes from laji.fi (CC BY): monitoring.py nocturna|nafi -> data/raw/monitoring/
+"""Download the monitoring schemes from laji.fi (CC BY): monitoring.py nocturna|nafi|transects -> data/raw/monitoring/
 
-Nocturna (moth traps, HR.4511) is by 1 km square, as the names of sites changed in 2025; NAFI (butterflies, HR.175) by 10 km square: species x place x year, with records
-and individuals, and the periods of trapping or observation of each place. NAFI forms may cover a whole year: the facts
-of the forms have the number of days. Both are also in the ordinary download.
-Needs LAJI_TOKEN, as species_maps.laji does. Nocturna has hardly anything for 2020 to 2024."""
+Nocturna: moth traps (Syke, HR.4511), by 1 km square, as the names of sites changed in 2025. Almost nothing for 2020 to 2024.
+NAFI: butterflies (HR.175), by 10 km square. Forms may cover a whole year: the facts of the forms have the number of days.
+Transects: butterflies on farmland (Syke, HR.3431), by route: the same path and the same 5 m box on each walk, since 1999.
+For each: species x place x year, with records and individuals, and the visits (periods of trapping, forms, walks) of each place.
+All are also in the ordinary download. Needs LAJI_TOKEN, as species_maps.laji does.
+"""
 
 import sys
 import time
@@ -14,9 +16,11 @@ import requests
 from species_maps import laji
 from species_maps.paths import RAW
 
-SCHEMES = {"nocturna": ("HR.4511", 1993), "nafi": ("HR.175", 1991)}
+SCHEMES = {"nocturna": ("HR.4511", 1993), "nafi": ("HR.175", 1991), "transects": ("HR.3431", 1999)}
 SPECIES = "unit.linkings.taxon.speciesScientificName"
 SQUARE = "gathering.conversions.ykj10km.lat,gathering.conversions.ykj10km.lon"
+
+ROUTE = "document.namedPlaceId"
 
 
 def pages(s, by, **more):
@@ -41,7 +45,10 @@ if __name__ == "__main__":
     collection, first = SCHEMES[name]
     out = RAW / "monitoring"
     out.mkdir(parents=True, exist_ok=True)
-    place = SQUARE.replace("10km", "1km") if name == "nocturna" else SQUARE
+    place = {"nocturna": SQUARE.replace("10km", "1km"), "nafi": SQUARE, "transects": f"{ROUTE},{SQUARE}"}[
+        name
+    ]
+    visit = "document.documentId" if name == "transects" else "gathering.gatheringId"
     catch, visits, facts = [], [], []
     with requests.Session() as s:
         s.headers["Authorization"] = f"Bearer {laji.token()}"
@@ -51,13 +58,15 @@ if __name__ == "__main__":
             catch += new
             visits += [
                 r | {"year": year}
-                for r in pages(
-                    s, f"{place},gathering.gatheringId,gathering.eventDate.begin,gathering.eventDate.end", **q
-                )
+                for r in pages(s, f"{place},{visit},gathering.eventDate.begin,gathering.eventDate.end", **q)
             ]
             if name == "nafi":
                 facts += pages(s, "gathering.gatheringId,gathering.facts.fact,gathering.facts.value", **q)
             print(name, year, len(new), flush=True)
+        if name == "transects":  # routes that cross the border of a square have no square, but a centre
+            by = f"{ROUTE},{SQUARE.replace('10km', '10kmCenter')}"
+            centres = pl.DataFrame(list(pages(s, by, collectionId=collection)))
+            centres.write_parquet(out / f"{name}_places.parquet")
     pl.DataFrame(catch, infer_schema_length=None).write_parquet(out / f"{name}.parquet")
     pl.DataFrame(visits, infer_schema_length=None).write_parquet(out / f"{name}_visits.parquet")
     if facts:
