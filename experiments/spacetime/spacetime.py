@@ -22,10 +22,17 @@ from species_maps import engine
 dev = static.dev
 Y0, STEP = 1991, 3
 PERIODS = 12
+MERGE = {"Leptidea juvernica": "Leptidea sinapis"}  # split from sinapis midway: one species for trends
+DECAY = 0.0  # pattern j gets prior precision 1 + DECAY * j, to fix the rotation; 0.15 made runs no more alike
 
 
 def load():
-    d = pl.read_parquet(static.OBS).filter(pl.col("year") >= Y0).with_columns(t=(pl.col("year") - Y0) // STEP)
+    d = (
+        pl.read_parquet(static.OBS)
+        .with_columns(pl.col("species").replace(MERGE))
+        .filter(pl.col("year") >= Y0)
+        .with_columns(t=(pl.col("year") - Y0) // STEP)
+    )
     share = pl.read_parquet(static.RUNS + "lepidoptera-2026/shares.parquet")
     comp = sorted(share["component"].unique())
     W = share.pivot("component", index="grp", values="share")
@@ -129,17 +136,18 @@ class Model(torch.nn.Module):
 
     def penalty(m, lam, lamR, lamC):
         sq = lambda p: 0.5 * (p**2).sum()
+        de = lambda p: 0.5 * (p**2 * (1 + DECAY * torch.arange(p.shape[1], device=dev))).sum()  # by column
         x = (
             sq(m.G)
             + 4 * sq(m.lg)
-            + lam * (sq(m.A) + sq(m.w))
+            + lam * (de(m.A) + de(m.w))
             + lamR * (sq(m.U) + sq(m.R) + sq(m.Q))
             + sq((m.b - m.mb) / 3)
         )
         if m.change != "none":
             x = x + 2 * sq(m.own)
         if m.change == "cp":
-            x = x + lamC * (sq(m.C) + sq(m.cs) + sq(m.ct))
+            x = x + lamC * (de(m.C) + de(m.cs) + de(m.ct))
         if m.change == "field":
             x = x + lamC * (sq(m.C) + sq(m.D))
         return x

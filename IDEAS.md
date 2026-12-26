@@ -15,9 +15,15 @@ from the raw records, not from finished maps: some 25 smooth patterns, plus 10 f
 stand for the observers. On the left-out squares of `maps test` the log loss is 8% lower than now (folds not used for
 tuning), in every class of rarity. It sees the related species of a left-out square, the present model only their number.
 With three-year periods, a smooth curve for each species and patterns of map x curve predict hidden blocks better than
-maps that stand still. The known spreaders are all in the top 2% of growth. The sums are fairly stable between random
-starts (correlation 0.85 to 0.9), but the single patterns are not, so do not interpret them one by one. Open: smooth changes
-in what observers report look like changes in nature.
+maps that stand still. The known spreaders are all in the top 2% of growth. The patterns come out rotated from one random
+start to the next: turn them to principal axes before reading them (the first four static ones and the first one of change
+are then the same, correlation 0.95 or more). A prior that decays over the patterns did not help.
+
+Trends are known only up to a gauge: a drift of the observers, times how much each species depends on them. If most species
+stand still, that is at most 10 to 14% of the variance of the trends, and about three quarters or less of it is a straight
+line in time; the rest is small. The common level is an assumption, and matters: if the effort behind a listed species had
+really changed by half a doubling since the 1990s, 71% or 34% of species would be growing, and not about half. Stable species
+chosen by experts would settle it. Splits (Leptidea juvernica from L. sinapis) are another matter: merge them.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or
