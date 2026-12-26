@@ -3,6 +3,38 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, night: maps for now, and the observers of the north
+
+`now.py` gives the logits of all species by period on the 3,871 squares of the site. The first maps were wrong in the north: Boloria
+eunomia nearly white in Lapland. Maps took the observer factors of the best-searched 5% of square-periods, which are in the south, but
+in the north these factors, free in each square, hold much of the fauna itself (+5 logits for B. eunomia). Now each square
+gets those of the best tenth near it (`fields.observers`, Gaussian of 80 km). In the 40 best squares by band, S to N, species
+expected / found in 2021-26 and correlation of species frequencies:
+
+| maps | 660-690 | 690-720 | 720-745 | 745-780 |
+|---|---|---|---|---|
+| observers of the south | 732/802, 0.97 | 569/451, 0.94 | 349/126, 0.72 | 131/74, 0.63 |
+| observers near by | 741/802, 0.98 | 549/451, 0.94 | 359/126, 0.81 | 179/74, 0.84 |
+| the site (2000-26) | 852/802, 0.97 | 605/451, 0.92 | 358/126, 0.85 | 181/74, 0.90 |
+
+Not held out: these squares were in the fits. The atlas had the same error: northern species too pale, and national declines too large
+where the south lost most (B. eunomia -0.90 to -0.43, Colias palaeno -0.31 to -0.07). Log ratios correlate 0.989 with the earlier, no
+clear change turned round. Trends on the logit scale, and all checks of them, do not depend on this.
+
+- Search is now 1.0 of a complete list in three years, as on the site, and not 0.6. The best squares get to about 0.6, so it is a step beyond
+  the data. Area against the site: median 0.8 at 1.0, 0.47 at 0.6 (southern observers, before the fix).
+- 2024-26 against 2021-26: correlation 0.9996 (median), area within 0.84 to 1.16 (90%). The mean of the two periods is used.
+- Doubt about the level: "most species stand still" would have been wrong by 0.12 to 0.20 doublings of effort a decade for macros, by
+  -0.02 to 0.07 for butterflies. Micros and the searched-for now carry 0.15 as a standard deviation. Clear national changes of micros
+  fall from 51% to 27% of species, of the searched-for from 48% to 27%.
+- `check_groups.py 4`, hidden blocks seed 12, change seen per predicted: butterflies 0.99, macros 0.97, searched-for 0.96 +- 0.10, micros
+  0.95 +- 0.03; for cells called certain, up and down apart, 0.96 to 1.03 in all groups. So micros are not exaggerated given effort; their
+  level is what is not known.
+- Contours in the atlas: 95% of the sharp colour steps between neighbours lay on the cut at two standard deviations. It is now a fade from
+  one to three. Colours: green gained, pink lost.
+- Size: 2,224 species with 10 squares, all 12 periods, as 40 + 12 patterns in 8 bits: 0.64 MB packed, rms error of p 0.005 (0.012 for the worst
+  species). Maps byte by byte, one period: 2.34 MB.
+
 ## 2026-12-26, later still: records on the borders of squares
 
 `maps fetch` now also gets the records that laji.fi gives no square (`laji.fetch_border`), and `sources.border` puts them

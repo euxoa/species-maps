@@ -21,7 +21,7 @@ from species_maps import grid
 OUT = ROOT / "output/spacetime"
 Z = np.load(ROOT / "data/runs/spacetime_change.npz")
 NE, NAMES = Z["ne"], Z["species"]
-GAIN = LinearSegmentedColormap.from_list("g", ["#a01f22", "#eb6263", "#efefef", "#338ced", "#0f4a96"])
+GAIN = LinearSegmentedColormap.from_list("g", ["#8f1255", "#e26aa2", "#f3f3f3", "#4db06c", "#08512a"])
 RINGS = [r.select("e", "n").to_numpy() for r in grid.border().partition_by("ring")]
 EXT = (305, 377, 660, 780)
 plt.rcParams.update({"font.family": "Helvetica Neue", "text.color": "#191919", "font.size": 8})
@@ -54,13 +54,17 @@ def line(ax, v, color, style="-", lw=1.0):
         ax.contour(x, y, g, [0.5], colors=[color], linewidths=lw, linestyles=style)
 
 
+def sureness(d, sd):
+    """0 for changes under one standard deviation, 1 over three, smoothly between: a cut would draw a line of its own."""
+    t = np.clip((np.abs(d) / np.maximum(sd, 1e-6) - 1) / 2, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def change_map(ax, k):
     mean, sd = big()
     old, new = mean[k][:, :3].mean(1), mean[k][:, 10:].mean(1)
     d = new - old
-    rgba = GAIN((raster(d) + 1) / 2)
-    unsure = raster(np.abs(d) < 2 * sd[k]) != 0
-    rgba[unsure, :3] = 0.25 * rgba[unsure, :3] + 0.75 * 0.96
+    rgba = GAIN((raster(d * sureness(d, sd[k])) + 1) / 2)
     rgba[np.isnan(raster(d))] = 1
     ax.imshow(rgba, extent=EXT, origin="lower", interpolation="none")
     line(ax, old, "#777777", ":", 0.9)
@@ -98,7 +102,7 @@ def page(job):
             transform=ax.transAxes,
         )
     fig.suptitle(title, x=0.03, y=0.975, ha="left", fontsize=11)
-    fig.text(0.03, 0.018, "Change in the probability of a record at equal search, 1991–99 to 2021–26: blue gained, red lost, pale where uncertain. "
+    fig.text(0.03, 0.018, "Change in the probability of a record at equal search, 1991–99 to 2021–26: green gained, pink lost, fading where uncertain. "
              "Lines: probability one half, dotted then, solid now. Front speed for 2006–26.", fontsize=8, color="#666666")  # fmt: skip
     f = OUT / f"_page{items[0][0]}.pdf"
     fig.savefig(f, dpi=200)
@@ -140,7 +144,7 @@ def front_lines(t, n=12):
         pl.col("squares") >= 200,
     )
     s = s.with_columns(won=pl.col("late") - pl.col("early")).sort("won", descending=True).head(n)
-    shades = ["#9dc8f7", "#6aabf1", "#338ced", "#1b64be", "#0e3d7e"]
+    shades = ["#a9dcb8", "#74c48b", "#3fa661", "#1a7a40", "#08512a"]
     when = [
         (slice(0, 3), "1991–99"),
         (slice(4, 6), "2003–08"),
@@ -184,8 +188,8 @@ def sums():
     top = np.quantile(np.r_[up, down], 0.99)
     seq = lambda h: LinearSegmentedColormap.from_list("s", ["#f7f7f7", *h])
     for ax, v, c, lo, title in (
-        (axs[0], up, seq(["#84b9f3", "#257de0", "#0e3d7e"]), 0, "Species gained"),
-        (axs[1], down, seq(["#f3a5a5", "#eb6263", "#a01f22"]), 0, "Species lost"),
+        (axs[0], up, seq(["#8fd0a3", "#2f9e55", "#08512a"]), 0, "Species gained"),
+        (axs[1], down, seq(["#f2b3d0", "#e26aa2", "#8f1255"]), 0, "Species lost"),
         (axs[2], up - down, GAIN, -top, "Net"),
     ):
         im = ax.imshow(raster(v), extent=EXT, origin="lower", cmap=c, vmin=lo, vmax=top, interpolation="none")

@@ -12,8 +12,8 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
-
 import schemes
+
 from species_maps import engine
 
 KNOWN = tomllib.loads((Path(__file__).parent / "species.toml").read_text())
@@ -21,11 +21,15 @@ COMMON = 50  # squares; species with fewer do not take part in choosing the gaug
 DECADE = 10 / 3  # periods
 
 
+def effort_slope(z):
+    """Logit per unit of log effort, species by species."""
+    F = engine.effort_curve(np.array([20.0, 60.0]))
+    return z["G"] @ (F[1] - F[0]) / np.log(3)
+
+
 def load(f):
     z = dict(np.load(f))
-    F = engine.effort_curve(np.array([20.0, 60.0]))
-    slope = z["G"] @ (F[1] - F[0]) / np.log(3)  # logit per unit of log effort, species by species
-    return z, np.column_stack([slope, z["U"]])
+    return z, np.column_stack([effort_slope(z), z["U"]])
 
 
 def trend(z, squares=None):

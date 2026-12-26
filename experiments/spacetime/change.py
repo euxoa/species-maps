@@ -7,11 +7,10 @@ is the area won per year divided by the length of the front: positive when the s
 
 import sys
 
+import gauge
 import numpy as np
 import polars as pl
-
-import gauge
-from fields import ROOT, Fields
+from fields import ROOT, boots
 
 MIN = 30  # squares
 EARLY, LATE = slice(0, 3), slice(10, 12)
@@ -36,7 +35,7 @@ def speed(area, length, a, b):
 
 
 if __name__ == "__main__":
-    runs = [Fields(f) for f in sys.argv[1:]]
+    runs = boots(sys.argv[1:])
     r = runs[0]
     keep = np.flatnonzero(r.sq >= MIN)
     ne, K = r.ne, len(keep)
@@ -60,7 +59,22 @@ if __name__ == "__main__":
             [r.names[a], *fam.get(r.names[a], ("?", 10**6)), int(r.sq[a]), float(tot[:, EARLY].mean()), float(tot[:, LATE].mean()),
              *q(ratio), float(gain.clip(0).sum()), float(-gain.clip(None, 0).sum()), *q(v), *q(w)]
         )  # fmt: skip
-    cols = "species family order squares early late log_ratio log_ratio_sd gained lost front front_sd recent recent_sd".split()
+    cols = [
+        "species",
+        "family",
+        "order",
+        "squares",
+        "early",
+        "late",
+        "log_ratio",
+        "log_ratio_sd",
+        "gained",
+        "lost",
+        "front",
+        "front_sd",
+        "recent",
+        "recent_sd",
+    ]
     t = pl.DataFrame(rows, schema=cols, orient="row").with_columns(group=pl.Series(gauge.groups(r.z)[keep]))
     t = t.with_columns(pl.col(pl.Float64).round(2))
     t.write_csv(ROOT / "output/spacetime/change.csv")
