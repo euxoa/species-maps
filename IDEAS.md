@@ -73,13 +73,11 @@ Next, in this order:
 
 1. What is left in macros to 2006 (+0.25 per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
    series of its own.
-2. Records without a 10 km square are dropped by the download (`laji.parse`): hardly any in the 1990s, some 8% since 2020. Many
-   are routes or areas that cross a border and have a centre. Use the centre where the area is small, for the maps too.
-3. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
+2. The site: maps of p for 2024 to 2026 from this model, at the search of a complete list as now, with the old limit
    (p = 1/2 in the 1990s) as a dotted line where the change is certain, and the map of change as a second view. First compare
    with the present maps on the same left-out squares: the 8% is for the version without time. Open: some 550 species with
    under 30 squares, two-year species, 2026 being incomplete, and that the prior pulls the last period to the mean.
-4. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
+3. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
    identifications look the same, so timing within squares would have to show it.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some

@@ -3,6 +3,23 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, later still: records on the borders of squares
+
+`maps fetch` now also gets the records that laji.fi gives no square (`laji.fetch_border`), and `sources.border` puts them
+in the square with most of their bounding box, if that is at least half and the box at most 10 km wide. 300,000 of 421,000 records
+pass, two thirds of them from Syke's transects. Test, 2024 to 2026: the species is known from that square by other records
+in 79 to 91% of cases, from its neighbours in 52 to 64%; ordinary records of the same squares give 77 and 50%.
+
+Species-square-years more than before: 1990s 0.1%, 2000s 0.2%, 2010s 1.3%, 2020s 4.3%, so their absence was a drift too.
+Species-squares since 2000: 512,864 to 519,770. Those of the three schemes are kept out of the ordinary rows of the model.
+
+The present maps (`maps fit`, years 2000 to 2026) with them, against without: median correlation of the fields 0.9996
+(lepidoptera-2026), 0.9997 (other macros), 0.9986 (micros), 1% of species below 0.988, 0.985 and 0.981. Most changed: Catocala elocata
+0.86, Gynnidomorpha minimana 0.92, Epinotia sordidana 0.96. The sum of p grows most for Euphydryas iduna (1.29), Nola estonica (1.20)
+and Boloria polaris (1.18).
+
+REFIT_RESULTS
+
 ## 2026-12-26, late: Syke's butterfly transects set the level
 
 Janne doubted that NAFI has a constant effort, and its guidance agrees: it asks for the number of days and the individuals
@@ -51,6 +68,7 @@ The refit with these settings (12 runs in 13 minutes; checks and atlas 4 more):
   -0.58 +- 0.29. Records there are few and no trap has it.
 - Many of the sure declines of butterflies are species of bogs and of the north (Pyrgus centaureae, Boloria eunomia, aquilonaris,
   freija, Coenonympha tullia, Erebia embla, disa), just where the transects do not go.
+  Janne finds declines in bogs and in the north credible.
 
 - Suspicious: several common butterflies lose ground in the same area, North Karelia. Raw shares there (YKJ 689-703:360-373), NAFI
   square-years with 15 or more butterflies, 1991-99 / 2000-08 / 2009-17 / 2018-26, and transect-years, 1999-2005 / 2006-12 /
@@ -62,7 +80,7 @@ The refit with these settings (12 runs in 13 minutes; checks and atlas 4 more):
   | Pieris rapae | 0.39 0.55 0.32 0.26 | 0.68 0.38 0.45 0.50 | supported by NAFI, weakly |
   | Papilio machaon | 0.71 0.60 0.54 0.51 | 0.19 0.41 0.45 0.31 | open |
   | Anthocharis cardamines | 0.73 0.81 0.75 0.75 | 0.81 0.68 0.91 0.94 | not supported |
-  | Colias palaeno | 0.46 0.54 0.46 0.60 | 0.19 0.17 0.43 0.56 | not supported |
+  | Colias palaeno | 0.46 0.54 0.46 0.60 | 0.19 0.17 0.43 0.56 | not in these shares, but Janne finds it credible |
 
   So some regional drift of butterfly observers is probably left there.
 

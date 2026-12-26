@@ -10,6 +10,7 @@ model: it tells species apart but not the common level.
 import numpy as np
 import polars as pl
 
+from species_maps import sources
 from species_maps.paths import RAW, ROOT
 
 GROUPS = "butterflies", "macros", "search", "micros"
@@ -28,6 +29,7 @@ SERIES = {
     "transects": ("transects", 1999, 2026, 4, "butterflies", True),
 }
 KINDS = tuple(SERIES)
+COLLECTIONS = "HR.4511", "HR.175", "HR.3431"
 STEADY = [x[-1] for x in SERIES.values()]
 
 
@@ -64,8 +66,8 @@ def known():
 
 
 def read(file, what=""):
-    """A download, with `listed`: is it in the observations? Those have no records without a square, such as the routes that
-    cross a border. Here these get the square of their centre."""
+    """A download, with `listed`: does laji.fi give it a square? Routes that cross a border have none, and get that of
+    their centre here."""
     d = pl.read_parquet(RAW / f"monitoring/{file}{what}.parquet").with_columns(listed=pl.col("lat") != "")
     if file != "transects":
         return d
@@ -120,6 +122,10 @@ def without(d, merge=None):
     gone = pl.concat(
         [catch(k, merge or {}).filter("listed").select("species", "n", "e", "year", "records") for k in KINDS]
     )
+    # and what the schemes have on the border of a square, which is in the observations by the square with most of it
+    b = sources.border().filter(pl.col("coll").str.extract(r"(HR\.\d+)$").is_in(COLLECTIONS))
+    b = b.with_columns(pl.col("species").replace(merge or {})).rename({"n_records": "records"})
+    gone = pl.concat([gone, b.select(gone.columns)], how="vertical_relaxed")
     gone = gone.group_by("species", "n", "e", "year").agg(pl.col("records").sum())
     d = d.join(gone, on=["species", "n", "e", "year"], how="left")
     return (

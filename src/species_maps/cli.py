@@ -38,6 +38,7 @@ def main() -> None:
         from . import laji
 
         print(laji.fetch(a.first_year, a.last_year))
+        print(laji.fetch_border(a.first_year, a.last_year))
     elif a.step == "web":
         from . import web
 

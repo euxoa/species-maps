@@ -8,11 +8,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
-from matplotlib.backends.backend_pdf import PdfPages
+from fields import ROOT
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
+from pypdf import PdfWriter
 
-from fields import ROOT
 from species_maps import grid
 
 OUT = ROOT / "output/spacetime"
@@ -97,8 +97,8 @@ def page(job):
     fig.suptitle(title, x=0.03, y=0.975, ha="left", fontsize=11)
     fig.text(0.03, 0.018, "Change in the probability of a record at equal search, 1991–99 to 2021–26: blue gained, red lost, pale where uncertain. "
              "Lines: probability one half, dotted then, solid now. Front speed for 2006–26.", fontsize=8, color="#666666")  # fmt: skip
-    f = OUT / f"_page{items[0][0]}.png"
-    fig.savefig(f, dpi=110)
+    f = OUT / f"_page{items[0][0]}.pdf"
+    fig.savefig(f, dpi=200)
     plt.close(fig)
     return f
 
@@ -106,22 +106,24 @@ def page(job):
 def atlas(t):
     ix = {n: i for i, n in enumerate(NAMES)}
     rows = [(ix[r["species"]], r) for r in t.sort("order", "species").iter_rows(named=True)]
-    jobs = []
+    jobs, marks = [], set()
     for i in range(0, len(rows), 24):
         part = rows[i : i + 24]
         fams = list(dict.fromkeys(r["family"] or "?" for _, r in part))
         jobs.append((" – ".join(dict.fromkeys([fams[0], fams[-1]])), part))
     with ProcessPoolExecutor(6) as pool:
         files = list(pool.map(page, jobs))
-    with PdfPages(OUT / "change_atlas.pdf") as pdf:
-        for f in files:
-            im = plt.imread(f)
-            fig = plt.figure(figsize=(11.7, 15))
-            fig.add_axes([0, 0, 1, 1]).imshow(im, interpolation="none")
-            fig.axes[0].axis("off")
-            pdf.savefig(fig, dpi=110)
-            plt.close(fig)
-            f.unlink()
+    pdf = PdfWriter()  # text can be searched, and each family has a bookmark
+    for f, (_, part) in zip(files, jobs, strict=True):
+        n = len(pdf.pages)
+        pdf.append(f, import_outline=False)
+        for fam in dict.fromkeys(r["family"] or "?" for _, r in part):
+            if fam not in marks:
+                marks.add(fam)
+                pdf.add_outline_item(fam, n)
+        f.unlink()
+    pdf.compress_identical_objects()
+    pdf.write(OUT / "change_atlas.pdf")
     print(len(files), "pages,", len(rows), "species")
 
 

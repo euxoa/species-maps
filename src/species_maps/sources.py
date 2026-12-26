@@ -40,18 +40,52 @@ def laji_latest() -> pl.DataFrame:
     Scientific names change, ids do not: names are taken from static/taxa_lepidoptera.csv, as used
     in the species lists of projects, and from the download only for species not in that file.
     A few records have a GBIF id instead of one from laji.fi (names it does not know); they are dropped.
+    Records of small areas that cross the border of a square are added (`border`), if they have been fetched.
     """
-    downloads = sorted(p for p in RAW.glob("laji_20*-*-*") if p.is_dir())
+    raw = _named(pl.read_parquet(_newest("laji") / "*.parquet"))
+    if list(RAW.glob("border_20*")):
+        raw = pl.concat([raw, border().select(raw.columns)])
+    return _finish(raw)
+
+
+def _newest(kind: str):
+    downloads = sorted(p for p in RAW.glob(f"{kind}_20*-*-*") if p.is_dir())
     if not downloads:
         raise SystemExit("nothing downloaded yet: run `maps fetch`")
+    return downloads[-1]
+
+
+def _named(raw: pl.DataFrame) -> pl.DataFrame:
     names = pl.read_csv(STATIC / "taxa_lepidoptera.csv").select("species", species_id="mx")
-    raw = pl.read_parquet(downloads[-1] / "*.parquet").filter(pl.col("species_id").str.starts_with("MX."))
-    return _finish(
-        raw.join(names, on="species_id", how="left")
+    return (
+        raw.filter(pl.col("species_id").str.starts_with("MX."))
+        .join(names, on="species_id", how="left")
         .with_columns(pl.coalesce("species", "name").alias("species"))
         .rename({"family_id": "grp"})
         .drop_nulls(["species", "grp"])
     )
+
+
+def border() -> pl.DataFrame:
+    """Records that laji.fi gives no square, as their area crosses a border: the square with most of it.
+
+    Kept if the bounding box is at most 10 km wide and at least half of it is in that square. Then the species is
+    known from the square by other records in 79 to 91% of cases, from its neighbours in 52 to 64%; for ordinary
+    records of the same squares these are 77 and 50%. Coarser ones, such as the hidden places of iNaturalist, are not used.
+    """
+    raw = pl.read_parquet(_newest("border") / "*.parquet")
+    ids = pl.col("species_id", "family_id").str.split("/").list.last().replace("", None)
+    sides = pl.col("n0", "n1", "e0", "e1").cast(pl.Float64, strict=False)
+    d = raw.with_columns(ids, sides, pl.col("name").replace("", None))
+    d = d.filter(pl.max_horizontal(pl.col("n1") - pl.col("n0"), pl.col("e1") - pl.col("e0")) <= 10_000)
+    share = pl.lit(1.0)
+    for new, a, b in ("n", "n0", "n1"), ("e", "e0", "e1"):  # at most 10 km: the box meets two bands at most
+        line = (pl.col(a) // 10_000 + 1) * 10_000
+        below = ((line - pl.col(a)) / (pl.col(b) - pl.col(a)).clip(1)).clip(0, 1)
+        d = d.with_columns((pl.col(a) // 10_000 + (below < 0.5)).cast(pl.Int32).alias(new))
+        share = share * pl.max_horizontal(below, 1 - below)
+    d = d.filter(share >= 0.5)
+    return _named(d.with_columns(pl.col("year", "n_records").cast(pl.Int32)))
 
 
 def trichoptera_2016() -> pl.DataFrame:

@@ -206,3 +206,26 @@ def test_groups_of_the_page_may_overlap():
 def test_page_loads_its_own_version():
     page = web.versioned((web.PAGE / "index.html").read_text(), "abc")
     assert 'src="app.js?v=abc"' in page and 'href="style.css?v=abc"' in page
+
+
+def test_border_records_get_the_square_with_most_of_them(tmp_path, monkeypatch):
+    box = lambda n0, n1, e0, e1: {"n0": n0, "n1": n1, "e0": e0, "e1": e1}
+    boxes = [
+        box(6_669_000, 6_672_000, 3_331_000, 3_332_000),  # two thirds in 667:333
+        box(6_668_000, 6_671_000, 3_331_000, 3_332_000),  # two thirds in 666:333
+        box(6_669_500, 6_670_500, 3_339_500, 3_340_500),  # a quarter in each of four squares
+        box(6_665_000, 6_690_000, 3_331_000, 3_332_000),  # too wide
+        box(6_670_000, 6_680_000, 3_330_000, 3_340_000),  # exactly one square
+        box("", "", "", ""),
+    ]
+    rows = [
+        {"species_id": "http://tun.fi/MX.1", "name": "A b", "family_id": "http://tun.fi/MX.2", "coll": "c"}
+        | {k: str(v) for k, v in b.items()}
+        | {"acc": "1000", "n_records": i + 1, "year": 2020}
+        for i, b in enumerate(boxes)
+    ]
+    (tmp_path / "border_2026-01-01").mkdir()
+    pl.DataFrame(rows).write_parquet(tmp_path / "border_2026-01-01/2020.parquet")
+    monkeypatch.setattr(sources, "RAW", tmp_path)
+    got = sources.border().select("n_records", "n", "e").rows()
+    assert got == [(1, 667, 333), (2, 666, 333), (5, 667, 333)]

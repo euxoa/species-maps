@@ -62,8 +62,11 @@ Fitting and drawing takes about a minute on 8 cores.
   species most (Araschnia levana, Limenitis populi, L. camilla, Apatura). Species with some ten squares or fewer are
   unstable: their maps can change a lot with one new square.
 - `data/raw/monitoring` has the schemes Nocturna, NAFI and Syke's butterfly transects by place
-  (`experiments/spacetime/monitoring.py`). Their records are also in the ordinary download, except those without a 10 km
-  square (laji.fi gives none to a route that crosses a border, only a centre). Nocturna has almost nothing for 2020 to 2024 there.
+  (`experiments/spacetime/monitoring.py`). Their records are also in the ordinary download. Nocturna has almost nothing for 2020 to 2024 there.
+- laji.fi gives no 10 km square to an area that crosses the border of one, however small: 421,000 records of 1991 to 2026, 0.4% in the
+  1990s and some 8% since 2020. `maps fetch` gets them apart (`data/raw/border_<date>`, by bounding box) and
+  `sources.border` puts the 300,000 small ones in the square with most of them. The published maps of December 2026 lack them.
+  A row whose first `aggregateBy` field is empty is left out by the service without a word.
 - The taxon part of the laji.fi API needs the header `API-Version: 1`; without it the token is refused (401).
 - laji.fi has no English species names for the 2024 list and lacks about 110 Swedish ones; Wikidata fills most.
 - 11 species of the 2024 list have no records in the 2023 download, 7 of them still none in the 2026 one.
