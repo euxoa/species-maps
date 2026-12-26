@@ -28,6 +28,14 @@ The level is an assumption without the list, and matters: had effort behind a li
 doubling since the 1990s, about 70% or a third of species would be growing, and not half. By simulation, 10 to 20 really
 stable species give the level to 0.03 to 0.09 doublings per decade. Splits (Leptidea juvernica from L. sinapis) are merged.
 
+Maps of change (`change.py`, `draw_change.py`): gains and losses from 1991-99 to 2021-26 for 1,860 species with 30 squares
+or more, with uncertainty from eight fits with random weights for 50 km blocks, and speeds of fronts. In blocks where the
+species was hidden, the change that trends add beyond effort is seen at 0.71 (+- 0.02) of its predicted size: right in
+direction, too large by a third or so. Do not test change by the plain correlation of predicted and seen: most of what is
+seen is a change of effort, and maps that stand still do almost as well. The model's date of arrival and the first record
+in well-searched squares correlate by 0.5 to 0.6 for the big spreaders, 0.3 for the median one. Fronts mean nothing for
+migrants (Helicoverpa armigera) or outbreaks (Lymantria).
+
 Later: calibrate with the national monitoring schemes of butterflies and moths, if their data can be had. Look for
 competition between species of a genus where one rises and the other falls (`suspects.py`); climate, habitat and mixed-up
 identifications look the same, so timing within squares would have to show it.

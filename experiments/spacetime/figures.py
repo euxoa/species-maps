@@ -10,10 +10,9 @@ import numpy as np
 import polars as pl
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
-from scipy.special import expit
 
-import gauge
-from species_maps import engine, grid
+from fields import Fields
+from species_maps import grid
 
 ROOT = Path(__file__).parents[2]
 OUT = ROOT / "output/spacetime"
@@ -141,33 +140,7 @@ fig.savefig(OUT / "static_patterns.png", dpi=170, bbox_inches="tight")
 plt.close()
 
 # --- probabilities with the same good search everywhere and in every period
-share_ = pl.read_parquet(ROOT / "data/runs/lepidoptera-2026/effort_grid.parquet").pivot(
-    "component", index=["n", "e"], values="expected"
-)
-Estar = (
-    pl.DataFrame(ne, schema=["n", "e"])
-    .with_columns(pl.all().cast(pl.Int32))
-    .join(share_, on=["n", "e"], how="left", maintain_order="left")
-    .select("c1", "c2", "c3")
-    .to_numpy()
-)
-X = np.column_stack([np.ones(len(ne)), ne / 100])
-have = ~np.isnan(Estar.astype(float)).any(1)  # a plane on the log scale: extend it
-Estar = np.exp(X @ np.linalg.lstsq(X[have], np.log(Estar[have].astype(float)), rcond=None)[0])
-good = z["n"] > np.quantile(z["n"], 0.95)
-rough = z["R"][good].mean(0)
-
-
-drift = gauge.correction(z, gauge.load(sys.argv[1])[1])[0]  # of the observers: see gauge.py
-
-
-def field(a):
-    E = np.maximum(0.6 * Estar @ z["Wa"][a], 1)
-    F = engine.effort_curve(E)
-    x = z["b"][a] + F @ z["G"][a] + z["S"] @ z["A"][a] + z["U"][a] @ rough
-    return expit(x[:, None] + z["own"][:, a][None] + z["D"] @ z["C"][a] - drift[:, a][None])
-
-
+field = Fields(sys.argv[1])
 R = np.array([field(a).mean(0) for a in range(len(names))]) * len(ne)  # squares per period
 np.savez(OUT / "ranges.npz", R=R, species=names)
 known = ["Araschnia levana", "Argynnis paphia", "Apatura iris", "Apatura ilia", "Limenitis camilla"]

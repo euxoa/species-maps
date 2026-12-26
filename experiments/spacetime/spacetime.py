@@ -103,6 +103,13 @@ def curve(E):
     return x - KN[1:3].mean(), (d(0) - d(2)) / 10, (d(1) - d(2)) / 10
 
 
+def block_weights(u, seed):
+    """Bayesian bootstrap: a random weight of mean 1 for each 50 km block, the same in all periods."""
+    b = u.select(pl.struct(pl.col("n") // 5, pl.col("e") // 5).rank("dense") - 1).to_series().to_numpy()
+    w = np.random.default_rng(100 + seed).exponential(size=b.max() + 1)
+    return torch.tensor((w / w[b].mean())[b], dtype=torch.float32, device=dev)
+
+
 def hidden(u, S, seed=7):
     """20% of (block, period, species group) cells, as a units x species mask."""
     b = u.select(pl.struct(pl.col("n") // 5, pl.col("e") // 5, "t").rank("dense") - 1).to_series().to_numpy()
@@ -206,7 +213,21 @@ def batch(T, i, hide=None):
     return Y, curve(E), M
 
 
-def train(T, change, hide=None, K=20, J=8, R=10, steps=700, size=3000, lam=3.0, lamR=6.0, lamC=3.0, seed=0):
+def train(
+    T,
+    change,
+    hide=None,
+    K=20,
+    J=8,
+    R=10,
+    steps=700,
+    size=3000,
+    lam=3.0,
+    lamR=6.0,
+    lamC=3.0,
+    seed=0,
+    weight=None,
+):
     torch.manual_seed(seed)
     U, A = T["Y"].shape
     m = Model(change, U, T["Ls"].shape[0], A, T["Ls"], T["Lc"], T["Lt"], K, J, R)
@@ -220,6 +241,8 @@ def train(T, change, hide=None, K=20, J=8, R=10, steps=700, size=3000, lam=3.0, 
             j = 0
         i = order[j : j + size].to(dev)
         Y, F, M = batch(T, i, hide)
+        if weight is not None:
+            M = M * weight[i][:, None]
         x = m(i, T["s"][i], T["t"][i], F)
         nll = (M * (torch.nn.functional.softplus(x) - Y * x)).sum() * (U / len(i))
         opt.zero_grad()
