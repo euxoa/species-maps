@@ -3,6 +3,16 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-26, late night: species added afterwards, and the site
+
+`extra.py` fits even and odd years of the two-year species, and Leptidea juvernica from 2012, to finished fits: shared parts fixed, own
+loadings by Newton's method with the same priors. `extra.py check`, 60 ordinary species of butterflies and macros against their fits:
+maps correlate 0.995 (10%: 0.981), changes 0.983 (0.899), log area ratio -0.02 +- 0.06 now and 0.00 +- 0.07 in the 1990s. The records of
+the schemes are left out there, which may be the difference.
+
+The page computes the maps from 60 + 16 patterns, and 20 for the uncertainty, a byte a number: 0.85 MB packed for 2,269 species and all periods,
+1 to 3 ms a map. The year slider uses the uncertainty of the whole change (1991-99 to 2021-26) for all years.
+
 ## 2026-12-26, night: maps for now, and the observers of the north
 
 `now.py` gives the logits of all species by period on the 3,871 squares of the site. The first maps were wrong in the north: Boloria

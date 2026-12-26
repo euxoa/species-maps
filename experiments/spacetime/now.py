@@ -4,8 +4,10 @@ Logits are averaged over the runs; sd is that of the logit difference between 20
 """
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from scipy.special import expit
 import polars as pl
 from fields import ROOT, SEARCH, boots, full_lists, observers
 
@@ -30,9 +32,23 @@ def extension(new, old, scales, rank, constant=False):
     return far @ np.linalg.pinv(L)
 
 
+def add(run, seed):
+    """The species of extra.py, to the end of a run. The gauge has nothing to correct in their groups."""
+    if not (f := ROOT / f"data/runs/spacetime_extra_{seed}.npz").exists():
+        return
+    x, z = np.load(f), run.z
+    for k in ("b", "G", "A", "U", "C", "Wa", "sq", "group", "species"):
+        z[k] = np.concatenate([z[k], x[k]])
+    z["own"] = np.column_stack([z["own"], x["own"]])
+    run.drift = np.column_stack([run.drift, np.zeros((len(run.drift), len(x["b"])))])
+    run.names, run.sq = z["species"], z["sq"]
+
+
 class Now:
     def __init__(self, files):
         self.runs = boots(files)
+        for k, r in enumerate(self.runs):
+            add(r, k)
         r = self.runs[0]
         d = pl.DataFrame({"n": r.ne[:, 0], "e": r.ne[:, 1]}).cast(pl.Int32)
         self.ne = grid.prediction_squares(d).to_numpy()
@@ -62,14 +78,21 @@ if __name__ == "__main__":
     r = N.runs[0]
     A = len(r.names)
     X, sd = np.zeros((A, len(N.ne), 12), np.float32), np.zeros((A, len(N.ne)), np.float32)
-    for a in range(A):
+    size = np.zeros((A, 2, len(N.runs)), np.float32)  # squares by p in the 1990s and now, by run
+
+    def one(a):
         x = N.logits(a)
         d = x[..., LATE].mean(-1) - x[..., EARLY].mean(-1)
         X[a], sd[a] = x.mean(0), d.std(0, ddof=1)
+        size[a] = [expit(x[..., k]).mean(-1).sum(-1) for k in (EARLY, LATE)]
+
+    with ThreadPoolExecutor(5) as pool:
+        list(pool.map(one, range(A)))
     np.savez(
         ROOT / "data/runs/spacetime_now.npz",
         x=X,
         sd=sd,
+        size=size,
         ne=N.ne,
         species=r.names,
         sq=r.sq,

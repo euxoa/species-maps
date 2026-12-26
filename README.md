@@ -44,8 +44,8 @@ The observations are not included. Those of Lepidoptera come from the Finnish Bi
     LAJI_TOKEN=... uv run maps fetch 2000 2026
     uv run maps all lepidoptera-2026
 
-A web site of a map set, with search and names in Finnish, Swedish and English, is made with
-`uv run maps web lepidoptera-2026 macrolepidoptera-2026 microlepidoptera-2026` into `output/web/`. It is static files only and can be served from anywhere;
+A web site of all the maps, with their change since the 1990s, search and names in Finnish, Swedish and English, is made with
+`uv run maps web` into `output/web/`. It is static files only and can be served from anywhere;
 `uv run maps publish` puts it on GitHub Pages: <https://euxoa.github.io/species-maps/>.
 
 Map sets are defined in `projects/`. The others there use older data that are not available for download.

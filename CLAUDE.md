@@ -29,8 +29,9 @@ statistics; keep it in step with the code) and IDEAS.md (what might be done next
     uv run maps all lepidoptera-2024     # fit and draw; or the steps `fit`, `draw`
     uv run maps test lepidoptera-2024    # log loss on left-out squares; needs a fitted project
     uv run maps ingest                   # rebuild data/obs after changing sources.py
-    # make the site in output/web from fitted projects; preview: server "web" in .claude/launch.json
-    uv run maps web lepidoptera-2026 macrolepidoptera-2026 microlepidoptera-2026
+    # the site: from the fits of experiments/spacetime (final.py ... boot), in that folder
+    uv run --with torch python extra.py && uv run python now.py  # two-year species, maps -> data/runs/spacetime_now.npz
+    uv run maps web                      # -> output/web, or --out FOLDER to try; server "web" in .claude/launch.json
     uv run maps publish                  # push output/web to the branch gh-pages: https://euxoa.github.io/species-maps/
     LAJI_TOKEN=... uv run maps names     # update static/names_lepidoptera.csv
     LAJI_TOKEN=... uv run maps fetch 1990 2026
@@ -79,7 +80,8 @@ Fitting and drawing takes about a minute on 8 cores.
   93% of the maps beat a model with effort only. In the best-searched squares they agree with what was found about as
   well as `lepidoptera-2026` does, but north of 7200 only 53 squares have 20 tortricids or more, and 14 have 20
   pyraloids. Priors barely depend on the species chosen: with 150 of them the maps were the same (correlation 0.999).
-- Groups on the page (`GROUPS` in web.py) are families or projects and may overlap; their names are in web/app.js.
+- The browser computes the maps of the site from patterns and loadings (`web.pack`); `fade` is both in web.py and app.js.
+- Groups on the page (`GROUPS` in web.py) are families or lists (projects) and may overlap; their names are in web/app.js.
 - Coenonympha arcania and Drymonia ruficornis were on the publisher's list but left out by hand in 2024.
 - Suffix _0 is even years, _1 odd. In `archive/repo-2024/models2023` they are swapped; the PDFs in `maps2023` are right.
 - Shades are on a fixed scale, p = 0 to 1. The old maps stretched the scale for each species, so some look darker.

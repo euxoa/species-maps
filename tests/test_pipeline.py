@@ -201,6 +201,7 @@ def test_groups_of_the_page_may_overlap():
     assert web.groups("Erebidae", "lepidoptera-2026") == ["easy"]
     assert web.groups("Erebidae", "macrolepidoptera-2026") == ["owlets"]
     assert web.groups("Tortricidae", "microlepidoptera-2026") == ["tortricoidea"]
+    assert web.groups("Coleophoridae", "") == ["gelechioidea"]
 
 
 def test_page_loads_its_own_version():
@@ -229,3 +230,29 @@ def test_border_records_get_the_square_with_most_of_them(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "RAW", tmp_path)
     got = sources.border().select("n_records", "n", "e").rows()
     assert got == [(1, 667, 333), (2, 666, 333), (5, 667, 333)]
+
+
+def test_packed_maps_are_near_the_model():
+    rng = np.random.default_rng(0)
+    A, S, T = 90, 300, 12
+    x = np.einsum("ak,ks->as", rng.normal(size=(A, 5)), rng.normal(size=(5, S)))[..., None] - 2
+    x = (
+        x
+        + rng.normal(size=(A, 1, T))
+        + np.einsum("ak,kst->ast", rng.normal(size=(A, 2)), rng.normal(size=(2, S, T)))
+    )
+    meta, raw = web.pack(x, np.exp(rng.normal(size=(A, 1)) + 0.2 * rng.normal(size=S)), np.arange(40))
+    part, at = {}, 0
+    for name, m in meta["parts"].items():
+        n = m["rows"] * m["columns"]
+        rows = np.frombuffer(raw, np.int8, n, at).reshape(m["rows"], m["columns"])
+        part[name], at = rows * np.array(m["factors"])[:, None], at + n
+    assert at == len(raw)
+    moving = part["moving"].reshape(web.MOVING, T, S)
+    back = (
+        np.array(meta["level"])[:, None, None]
+        + (part["loadings"].T @ part["standing"])[..., None]
+        + part["own"].T[:, None]
+    )
+    back = back + np.einsum("ja,jts->ast", part["changes"], moving)
+    assert np.abs(back - x).max() < 0.3 and np.corrcoef(back.ravel(), x.ravel())[0, 1] > 0.999

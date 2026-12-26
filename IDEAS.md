@@ -73,14 +73,16 @@ Next, in this order:
 
 1. What is left in macros to 2006 (+0.25 per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
    series of its own.
-2. The site. `now.py` has the maps, `mock.py` draws the proposals: darkness is the present p in a neutral ink, green is the part of it
-   that is new since the 1990s, pink what has gone, all fading where uncertain. The page could get the patterns and loadings of the
-   model in place of finished maps (0.6 MB for 2,200 species in all periods, against 1.4 MB for 1,500 maps now) and so show any
-   period. Open: two-year species (as two species, even and odd years), some names that differ from the site's, and whether the north, where the
-   old maps still rank species slightly better, can be improved.
-   Then this model replaces the old engine in the package, and METHOD.md is rewritten.
+2. The site is built from this model (`maps web`) but not published yet. Then: move the model into the package in place of the old engine,
+   one command from data to site, and rewrite METHOD.md, which still tells of the old one. Open: whether the north, where the old
+   maps still rank species slightly better, can be improved.
 3. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
    identifications look the same, so timing within squares would have to show it.
+
+**Two-year species again.** The list of species mapped by even and odd years is partly a guess and partly from old models. The new model
+can ask it of every species: are even and odd years different at equal search, and where, as the good years can alternate by region. Old
+models hinted at a two-year cycle in a Crambus, which is not known from the literature: a good first case, and a reason to look
+at micros too, which have none on the list.
 
 **Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
 places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or

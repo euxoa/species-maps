@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 
 import polars as pl
 
@@ -17,8 +18,10 @@ def main() -> None:
         s = sub.add_parser(step, help=text)
         s.add_argument("project", choices=project.names())
         s.add_argument("--cores", type=int, default=8)
-    s = sub.add_parser("web", help="make a web site of fitted projects")
-    s.add_argument("project", nargs="+", choices=project.names())
+    s = sub.add_parser("web", help="make the web site from the maps of experiments/spacetime/now.py")
+    s.add_argument(
+        "--out", type=Path, help="folder, if not output/web, which is the one that `publish` takes"
+    )
     s = sub.add_parser("ingest", help="rebuild data/obs from data/raw")
     s.add_argument("source", nargs="*", metavar="SOURCE")
     s = sub.add_parser("fetch", help="download Lepidoptera records from laji.fi (needs LAJI_TOKEN)")
@@ -42,7 +45,7 @@ def main() -> None:
     elif a.step == "web":
         from . import web
 
-        print(web.build([project.load(name) for name in a.project]))
+        print(web.build(a.out or web.OUT))
     elif a.step == "publish":
         from . import web
 
