@@ -20,6 +20,7 @@ one (engine, spline, model) makes the map sets of the books, one species at a ti
     web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself.
                            Edit texts here (app.js), not in output/web, which is overwritten
     experiments/spacetime/ checks of the site's model on hidden data, and its diary
+    experiments/cycles/    which species have a two-year cycle, and where (IDEAS.md)
     static/                small inputs in git: squares, coastal squares, border, taxa, names, species of the site
     data/raw, obs, runs    gitignored: source files, cleaned observations, fits (runs/spacetime, runs/<project>)
     output/                gitignored: web/ is the finished site, change/ the atlas, <project>/ the maps of the books
