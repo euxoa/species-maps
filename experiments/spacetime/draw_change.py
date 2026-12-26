@@ -1,4 +1,7 @@
-"""Draw the maps of change: draw_change.py -> output/spacetime/{change_atlas.pdf, fronts.png, change_sum.png}"""
+"""Draw the maps of change: draw_change.py -> output/spacetime/{change_atlas.pdf, fronts.png, change_sum.png}
+
+uv run --with pypdf python draw_change.py
+"""
 
 from concurrent.futures import ProcessPoolExecutor
 
@@ -120,7 +123,7 @@ def atlas(t):
         for fam in dict.fromkeys(r["family"] or "?" for _, r in part):
             if fam not in marks:
                 marks.add(fam)
-                pdf.add_outline_item(fam, n)
+                pdf.add_outline_item(title=fam, page_number=n)
         f.unlink()
     pdf.compress_identical_objects()
     pdf.write(OUT / "change_atlas.pdf")

@@ -18,7 +18,14 @@ The present maps (`maps fit`, years 2000 to 2026) with them, against without: me
 0.86, Gynnidomorpha minimana 0.92, Epinotia sordidana 0.96. The sum of p grows most for Euphydryas iduna (1.29), Nola estonica (1.20)
 and Boloria polaris (1.18).
 
-REFIT_RESULTS
+The refit with them (settings as before): changes correlate 0.998 with the fit before, and no species went from surely up to
+surely down or back. Surely growing / declining: butterflies 34 / 27 of 95 (were 35 / 24), macros 393 / 135 of 754, micros
+193 / 198 of 760, searched-for 63 / 58 of 253. The bog and northern butterflies decline as before (Boloria eunomia -0.90, Coenonympha
+tullia -0.68, Pyrgus centaureae -1.35); Colias palaeno -0.31 +- 0.19, not sure for the country but clear in the south on the map.
+
+Sizes on hidden blocks (seed 12): seen per predicted 0.95 +- 0.01, was 1.00, so changes may now be some 5% too large. The
+best multiplier of the change patterns for species under 50 squares is 1.6 +- 0.2, too small as before. Planted drifts come out
+as -0.05 at most, no more than another random start does (-0.05 for butterflies). Log losses do not compare: the data differ.
 
 ## 2026-12-26, late: Syke's butterfly transects set the level
 
