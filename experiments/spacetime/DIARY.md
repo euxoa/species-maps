@@ -16,7 +16,8 @@ Length of fronts: by neighbours in two directions it was 21% too short for a fro
 Now in four directions, within 5 to 6%. Speeds in change.csv fall by 3% in the median.
 
 `check_zero.py` with fit 0, which has seen the traps: left in macros +0.06 +- 0.04, to 2006 +0.25 +- 0.11, in the north +0.14 +- 0.06;
-butterflies on transects -0.08 +- 0.10.
+butterflies on transects -0.08 +- 0.10. `check_groups.py 4` as before the move (0.99, 0.97, 0.96, 0.95). `planted.py`: corrected trends move by
+0.05 per decade at most, as with another random start; counts by 0.16 to 0.18.
 
 ## 2026-12-26, late night: species added afterwards, and the site
 
