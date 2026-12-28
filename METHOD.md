@@ -303,6 +303,7 @@ Parts of the data are hidden, the model is fitted to the rest, and then it has t
 | Is "standing still" right? | trends in traps that the fit has not seen, minus those of the model | +0.08 ± 0.04 log odds in ten years for macros (0.32 without the schemes) |
 | Does a change of observers look like nature? | drop half of the records of the 1990s, ever fewer towards now | trends move by 0.06 at most, raw counts by 0.15 or more |
 | Do the maps agree with the best squares? | finds of 2021–26 in the best-searched squares, by latitude | correlation 0.98 in the south, 0.94, 0.81 and 0.84 in the north |
+| Do the maps go too far north? | finds since 2015 in 29 well-searched squares north of 720, butterflies and larger moths | 5,279, and 5,586 expected; by species mostly 0.5 to 1.4 of the expected |
 
 (*Log loss* is $-\log$ of the probability that the model gave to what was in fact observed: smaller is better.)
 
@@ -321,7 +322,9 @@ The scripts are in [`experiments/spacetime`](experiments/spacetime), and every t
   small.
 - **The north has few observers.** The level of the maps there rests on some tens of well-searched squares. The older
   model still ranks species slightly better there.
-- **Sharp borders come out blurred**, as everything is smooth.
+- **Sharp borders come out blurred**, as everything is smooth. In the north a map may go some 100 km too far (*Eilema lutarella*).
+  Beyond the northernmost finds, where the map is dark ($p > 0.4$) hidden data agree with it, but the pale edge more than 80 km away
+  has some 1.5 to 2 times too high a $p$.
 - **Local change does not show.** Change is smooth over hundreds of kilometres. A colony lost is not on the map.
 - **Rare species are shaky.** With around ten squares or fewer, one new square can change the map a lot.
 - **Species with under 50 squares** change by region somewhat more than shown.

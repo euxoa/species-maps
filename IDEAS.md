@@ -7,7 +7,9 @@ Not plans. The old scripts mentioned here are not in this repo (see CLAUDE.md, H
 1. **Two-year species**: done, see `reports/two-year-cycles.md`, which also lists what an article would need. Left: show on the site where even
    or odd years are good.
 2. **The north**, where the older model still ranks species slightly better in the best squares. Its maps
-   of the same species are in `data/runs/*-2026` for comparison (their project files are in git at 8578ff0).
+   of the same species are in `data/runs/*-2026` for comparison (their project files are in git at 8578ff0). There is no general excess
+   (`check_north.py`), but single species miss by more than chance, both ways, and the pale edge goes too far. Lapland changes quickly
+   from forest to fell, which one smoothness for the whole country cannot follow: see non-stationary smoothness below.
 3. What is left in macros to 2006 (+0.25 log odds per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
    series of its own.
 4. A list of species known to be stable, for the level of micros (`species.toml`, empty now). By simulation, 10 to 20 really stable

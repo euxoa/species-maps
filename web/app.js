@@ -19,6 +19,8 @@ const TEXT = {
     old: "ollut jo 1990-luvulla", gained: "uutta", lost: "hävinnyttä", present: "nykytila",
     time: "Ajankohta", play: "Näytä muutos ajassa", between: (y, z) => `${z.toLocaleString("fi")} ruudussa, niistä ${y.toLocaleString("fi")} vuodesta 2021`,
     range: "Levinneisyys", clear: (a, b) => `1990-luvulla noin ${a} ruutua, nyt noin ${b}`, unclear: (b) => `noin ${b} ruutua, ei selvää muutosta koko maassa`,
+    assumed: "Lajista ei ole seuranta-aineistoa, joten muutoksen taso perustuu oletukseen, että useimmat tällaiset lajit eivät ole muuttuneet.",
+    mixed: "Päiväperhosten ja useimpien suurperhosten muutosten taso perustuu seuranta-aineistoihin. Muista lajeista, lähinnä pikkuperhosista, sellaista ei ole, ja niiden muutokset on arvioitu olettaen, että useimmat eivät ole muuttuneet. Näiden kahden joukon keskinäinen järjestys on siksi vain suuntaa antava.",
     faint: "Muutos haalistuu sitä mukaa kuin se on epävarmempi.", unsure: "muutos epävarma",
     still: "Havaintoja on liian vähän muutoksen näyttämiseen.",
     split: (x) => `Muutosta ei näytetä, koska laji on erotettu lajista <i>${x}</i> vasta 2010-luvulla.`,
@@ -26,12 +28,12 @@ const TEXT = {
     laji: "Laji Lajitietokeskuksessa", alike: "Samannäköisiä karttoja",
     hint: "Osoita ruutua niin näet todennäköisyyden.", square: "Ruutu", dot: "havaittu, vaikka ei odotettu",
     about: "Väri kertoo havaitsemisen todennäköisyydestä, ei lajin runsaudesta. Ruudut ovat 10 × 10 km (YKJ).",
-    credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}.`,
+    credits: (y, d, a) => `Havainnot vuosilta ${y}: ${a.finbif}, ladattu ${d}, ${a.cc}. Havainnot on koottu ruuduittain ja kartat laskettu niistä mallilla, joten kartat eivät ole Lajitietokeskuksen aineistoa sellaisenaan. Nimet: Lajitietokeskus ja ${a.wikidata}. Suomen ääriviiva: Tilastokeskus 2026, ${a.cc}. ${a.method}, ${a.version}.`,
     groups: { all: "Kaikki", easy: "Kookkaat ja helpot", butterflies: "Päiväperhoset", owlets: "Yökköset", geometers: "Mittarit", others: "Muut suurperhoset", tortricoidea: "Kääriäiset", pyraloidea: "Koisat", gelechioidea: "Keulakoit ym.", micros: "Muut pikkuperhoset", twoyear: "Kaksivuotiset" },
     micros: "Mukana ovat lajit, jotka on havaittu vähintään kymmenessä ruudussa. Pohjoisessa hyvin tutkittuja ruutuja on näistä ryhmistä vain muutama, joten kartat ovat siellä epävarmoja. Pikkuperhosten seuranta-aineistoa ei ole, joten muutokset on arvioitu olettaen, että useimmat lajit eivät ole muuttuneet.",
     twoyear: "Näitä lajeja havaitaan joka toinen vuosi selvästi enemmän, ainakin jossain päin Suomea. Lajit on poimittu havainnoista tilastollisella mallilla. Useimmilla syy lienee kaksivuotinen kehitys, mutta kaikkien elinkiertoa ei tunneta. Lajin sivulla on kartat erikseen parillisille ja parittomille vuosille.",
     elsewhere: (n) => `Muissa ryhmissä ${n} hakuun sopivaa lajia`,
-    finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi",
+    finbif: "Suomen Lajitietokeskus", method: "Menetelmä ja koodi", version: "versio",
   },
   sv: {
     title: "Utbredningskartor över Finlands fjärilar",
@@ -51,6 +53,8 @@ const TEXT = {
     old: "fanns redan på 1990-talet", gained: "nytt", lost: "försvunnet", present: "nuläge",
     time: "Tidpunkt", play: "Visa förändringen över tid", between: (y, z) => `i ${z.toLocaleString("sv")} rutor, av dem ${y.toLocaleString("sv")} sedan 2021`,
     range: "Utbredning", clear: (a, b) => `omkring ${a} rutor på 1990-talet, nu omkring ${b}`, unclear: (b) => `omkring ${b} rutor, ingen klar förändring i hela landet`,
+    assumed: "Arten omfattas inte av någon systematisk uppföljning, så förändringens nivå bygger på antagandet att de flesta sådana arter inte har förändrats.",
+    mixed: "Nivån på förändringarna hos dagfjärilar och de flesta storfjärilar bygger på systematisk uppföljning. För övriga arter, mest småfjärilar, finns ingen sådan, och förändringarna har uppskattats med antagandet att de flesta inte har förändrats. Ordningen mellan de två grupperna är därför bara ungefärlig.",
     faint: "Förändringen bleknar ju osäkrare den är.", unsure: "osäker förändring",
     still: "Observationerna är för få för att visa förändring.",
     split: (x) => `Förändring visas inte, eftersom arten har skilts från <i>${x}</i> först på 2010-talet.`,
@@ -58,12 +62,12 @@ const TEXT = {
     laji: "Arten hos Artdatacentret", alike: "Liknande kartor",
     hint: "Peka på en ruta för att se dess sannolikhet.", square: "Ruta", dot: "observerad, fast inte väntad",
     about: "Färgen visar sannolikheten för observation, inte artens talrikhet. Rutorna är 10 × 10 km (det finska enhetskoordinatsystemet, YKJ).",
-    credits: (y, d, a) => `Observationer från åren ${y}: ${a.finbif}, nedladdade ${d}, ${a.cc}. Observationerna har sammanställts per ruta och kartorna beräknats ur dem med en modell, så kartorna är inte Artdatacentrets material som sådant. Namn: Artdatacentret och ${a.wikidata}. Finlands kontur: Statistikcentralen 2026, ${a.cc}. ${a.method}.`,
+    credits: (y, d, a) => `Observationer från åren ${y}: ${a.finbif}, nedladdade ${d}, ${a.cc}. Observationerna har sammanställts per ruta och kartorna beräknats ur dem med en modell, så kartorna är inte Artdatacentrets material som sådant. Namn: Artdatacentret och ${a.wikidata}. Finlands kontur: Statistikcentralen 2026, ${a.cc}. ${a.method}, ${a.version}.`,
     groups: { all: "Alla", easy: "Stora och lätta", butterflies: "Dagfjärilar", owlets: "Nattflyn", geometers: "Mätare", others: "Övriga storfjärilar", tortricoidea: "Vecklare", pyraloidea: "Mott", gelechioidea: "Gelechioider", micros: "Övriga småfjärilar", twoyear: "Tvååriga" },
     micros: "Här finns de arter som har observerats i minst tio rutor. I norr är bara några få rutor väl undersökta för dessa grupper, så där är kartorna osäkra. Det finns ingen systematisk uppföljning av småfjärilar, så förändringarna har uppskattats med antagandet att de flesta arter inte har förändrats.",
     twoyear: "De här arterna observeras klart oftare vartannat år, åtminstone någonstans i Finland. De har valts ut ur observationerna med en statistisk modell. För de flesta beror det troligen på en tvåårig utveckling, men alla arters livscykel är inte känd. På artens sida finns kartor för jämna och udda år.",
     elsewhere: (n) => `${n} träffar i andra grupper`,
-    finbif: "Finlands Artdatacenter", method: "Metod och kod",
+    finbif: "Finlands Artdatacenter", method: "Metod och kod", version: "version",
   },
   en: {
     title: "Distribution maps of Finnish butterflies and moths",
@@ -83,6 +87,8 @@ const TEXT = {
     old: "there already in the 1990s", gained: "new", lost: "gone", present: "now",
     time: "Time", play: "Show the change over time", between: (y, z) => `in ${z.toLocaleString("en")} squares, ${y.toLocaleString("en")} of them since 2021`,
     range: "Range", clear: (a, b) => `about ${a} squares in the 1990s, now about ${b}`, unclear: (b) => `about ${b} squares, no clear change in the whole country`,
+    assumed: "No monitoring scheme covers this species, so the level of its change rests on the assumption that most such species have not changed.",
+    mixed: "For butterflies and most larger moths, the level of change comes from monitoring schemes. The other species, mostly micros, have none, and their changes are estimated by assuming that most of them have not changed. The order between these two kinds of species is therefore only rough.",
     faint: "The more uncertain a change is, the paler it is drawn.", unsure: "change uncertain",
     still: "There are too few observations to show change.",
     split: (x) => `Change is not shown, as the species has been told apart from <i>${x}</i> only since the 2010s.`,
@@ -90,12 +96,12 @@ const TEXT = {
     laji: "The species at FinBIF", alike: "Similar maps",
     hint: "Point at a square to see its probability.", square: "Square", dot: "observed, though not expected",
     about: "The colour shows the probability of being recorded, not abundance. The squares are 10 × 10 km (Finnish uniform grid, YKJ).",
-    credits: (y, d, a) => `Observations from ${y}: ${a.finbif}, downloaded ${d}, ${a.cc}. They have been gathered by square and the maps computed from them with a model, so the maps are not FinBIF data as such. Names: FinBIF and ${a.wikidata}. Outline of Finland: Statistics Finland 2026, ${a.cc}. ${a.method}.`,
+    credits: (y, d, a) => `Observations from ${y}: ${a.finbif}, downloaded ${d}, ${a.cc}. They have been gathered by square and the maps computed from them with a model, so the maps are not FinBIF data as such. Names: FinBIF and ${a.wikidata}. Outline of Finland: Statistics Finland 2026, ${a.cc}. ${a.method}, ${a.version}.`,
     groups: { all: "All", easy: "Large and easy", butterflies: "Butterflies", owlets: "Owlet moths", geometers: "Geometers", others: "Other macros", tortricoidea: "Tortricids", pyraloidea: "Pyralids", gelechioidea: "Gelechioids", micros: "Other micros", twoyear: "Two-year species" },
     micros: "These are the species observed in at least ten squares. In the north, only a few squares have been searched well for these groups, so the maps are uncertain there. No monitoring scheme covers the micros, so changes are estimated by assuming that most species have not changed.",
     twoyear: "These species are seen clearly more often every other year, at least somewhere in Finland. They were picked from the observations with a statistical model. For most, the cause is probably a two-year life cycle, but not all of the life cycles are known. The page of a species has maps for even and odd years.",
     elsewhere: (n) => `${n} matching species in other groups`,
-    finbif: "Finnish Biodiversity Information Facility", method: "Method and code",
+    finbif: "Finnish Biodiversity Information Facility", method: "Method and code", version: "version",
   },
 };
 const LINKS = {
@@ -307,7 +313,8 @@ function showWall() {
   const found = meta.species.filter((s) => words.every((w) => s.text.includes(w)));
   listed = found.filter((s) => inGroup(s, group)).sort(SORTS[sort]);
   showGroups();
-  $("remark").textContent = MICROS.includes(group) ? TEXT[lang].micros : group === "twoyear" ? TEXT[lang].twoyear : "";
+  const t = TEXT[lang], mixed = ["growth", "decline"].includes(sort) && !MICROS.includes(group) && listed.some((s) => s.assumed);
+  $("remark").textContent = [MICROS.includes(group) && t.micros, group === "twoyear" && t.twoyear, mixed && t.mixed].filter(Boolean).join(" ");
   $("elsewhere").hidden = !words.length || found.length === listed.length;
   $("elsewhere").textContent = TEXT[lang].elsewhere(found.length - listed.length);
   $("count").textContent = TEXT[lang].count(listed.length);
@@ -444,7 +451,7 @@ function showSpecies(s) {
   showLegend(map);
   $("note").innerHTML = !fitted
     ? t.raw
-    : [s.with && t.with(s.with), map.seen <= meta.few && t.few, moves ? view !== "now" && t.faint : s.split ? t.split(s.split) : t.still,
+    : [s.with && t.with(s.with), map.seen <= meta.few && t.few, moves ? view !== "now" && [t.faint, s.assumed && t.assumed].filter(Boolean).join(" ") : s.split ? t.split(s.split) : t.still,
       map.dots.length && view !== "change" && t.dots].filter(Boolean).join(" ");
   $("laji").href = `https://laji.fi/${{ fi: "", sv: "sv/", en: "en/" }[lang]}taxon/${s.mx}`;
   const g = inGroup(s, group) ? group : "all", similar = alike(s, g);
@@ -508,8 +515,10 @@ function setLanguage(l) {
   $("play").title = t.play;
   $("search").placeholder = t.search;
   $("search").setAttribute("aria-label", t.search);
-  const date = new Date(meta.downloaded).toLocaleDateString({ fi: "fi-FI", sv: "sv-FI", en: "en-GB" }[l]);
-  $("credits").innerHTML = t.credits(meta.years.join("–"), date, {
+  const date = (d) => new Date(d).toLocaleDateString({ fi: "fi-FI", sv: "sv-FI", en: "en-GB" }[l]);
+  const { date: built, commit, clean } = meta.built;
+  $("credits").innerHTML = t.credits(meta.years.join("–"), date(meta.downloaded), {
+    version: `${t.version} ${date(built)} (${clean ? link(`${LINKS.method}/commit/${commit}`, commit) : `${commit}+`})`,
     finbif: link(LINKS.finbif, t.finbif), cc: link(LINKS.cc, "CC BY 4.0"),
     wikidata: link(LINKS.wikidata, "Wikidata"), method: link(LINKS.method, t.method),
   });

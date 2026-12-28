@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,8 @@ from .spacetime.change import EARLY, LATE, fade
 from .spacetime.data import KNOWN, STEP, Y0
 from .spacetime.maps import ENOUGH
 from .spacetime.maps import FILE as MAPS
+from .spacetime.schemes import COVERED
+from .spacetime.schemes import GROUPS as KINDS
 
 PAGE = ROOT / "web"
 OUT = OUTPUT / "web"
@@ -100,6 +103,7 @@ SPLIT = {old: new for new, old in KNOWN["merge"].items()}  # the records of the 
 
 def build(out: Path = OUT) -> Path:
     meta, packed = data()
+    meta["built"] = built()
     shutil.copytree(PAGE, out, dirs_exist_ok=True)
     packed = gzip.compress(packed, mtime=0)
     content = [json.dumps(meta).encode(), packed, *(f.read_bytes() for f in sorted(PAGE.iterdir()))]
@@ -108,6 +112,18 @@ def build(out: Path = OUT) -> Path:
     (out / "patterns.gz").write_bytes(packed)
     (out / "index.html").write_text(versioned((PAGE / "index.html").read_text(), meta["version"]))
     return out
+
+
+def built() -> dict:
+    """The day and the commit, for the foot of the page. Commit before building: with uncommitted changes there is no link."""
+    git = lambda *args: subprocess.run(
+        ["git", *args], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True
+    ).stdout.strip()
+    return {
+        "date": date.today().isoformat(),
+        "commit": git("rev-parse", "--short=7", "HEAD"),
+        "clean": not git("status", "--porcelain", "--untracked-files=no"),
+    }
 
 
 def versioned(page: str, version: str) -> str:
@@ -183,6 +199,7 @@ def data() -> tuple[dict, bytes]:
     fits = [k for r in t.filter("mapped").iter_rows(named=True) for k in (r["species"], *years(r["species"]))]
     row = {k: i for i, k in enumerate(fits)}
     ix = [at[k] for k in fits]
+    kind = z["group"]
     x, sd, sq, size = (z[k][ix] for k in ("x", "sd", "sq", "size"))
     x = x.astype(np.float32)
     sure = np.flatnonzero((sq >= ENOUGH) & ~np.isin(fits, list(SPLIT.values())))
@@ -196,6 +213,9 @@ def data() -> tuple[dict, bytes]:
     seen = {k[0]: v for k, v in seen.partition_by("species", as_dict=True).items()}
     where = pl.DataFrame({"n": squares[:, 0], "e": squares[:, 1]})
     doubted = {k: i for i, k in enumerate(sure.tolist())}
+    assumed = {
+        k for k in fits if KINDS[kind[at[k]]] not in COVERED
+    }  # no scheme fixes the level of their change
 
     def one_map(fit: str, record: str, parity: int | None = None) -> dict:
         d = seen[record]
@@ -226,6 +246,8 @@ def data() -> tuple[dict, bytes]:
         s["groups"] = groups(r["family"], r["list"], r["two_year"])
         if k in place:
             s |= {"place": place[k], "mean": round(float(now[row[k]].mean()), 4)}
+        if k in assumed and "doubt" in s:
+            s["assumed"] = True
         if k in SPLIT:
             s["with"] = SPLIT[k]
         if k in SPLIT.values():

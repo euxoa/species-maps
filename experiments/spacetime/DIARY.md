@@ -3,6 +3,30 @@
 What was tried, with which settings, and what came out, so that a tuning can be done again after a change. Newest first.
 Log losses compare only within one hidden set and one version of the data. Fits: MAP by Adam, 700 steps, some 50 s each.
 
+## 2026-12-28: do the maps go too far north?
+
+Marko pointed out Nycteola degenerana in western Lapland, Janne Eilema lutarella. `check_north.py 4`, butterflies and macros of 100 squares
+or more. No setting was changed.
+
+Finished maps against 29 squares north of 720 with over 0.6 of a full list since 2015 (they were in the fits, and 12 years of finds are not
+three years of a full search): 424 species, expected 5,586, found 5,279; found per expected 0.54 / 0.95 / 1.44 (10%, median, 90%). N.
+degenerana 17.6 and 17, but in the 8 squares of the west at 750 to 760 with over 0.4 of a list 3.5 and 0. E. lutarella 11.1 and 7: none in the 7 squares north
+of 730 with p 0.4 to 0.74. The spread of the scores is 1.6, not 1, so single species miss by more than chance, both ways. Worst: Ochropacha duplaris
+25.7 and 17, Macaria alternata 11.0 and 2.
+
+Hidden blocks (seed 12), 2018 to 2026, north of 705, finds per predicted at the effort there was:
+
+| km beyond the third northernmost find | behind | 0 to 30 | 30 to 80 | 80 to 150 | over 150 |
+|---|---|---|---|---|---|
+| seen per predicted | 1.10 +- 0.02 | 1.11 +- 0.15 | 1.08 +- 0.15 | 0.69 +- 0.12 | 0.46 +- 0.12 |
+
+| beyond it, by p on the map | to 0.05 | 0.05 to 0.2 | 0.2 to 0.4 | 0.4 to 0.6 | over 0.6 |
+|---|---|---|---|---|---|
+| seen per predicted | 0.80 +- 0.24 | 0.60 +- 0.13 | 0.84 +- 0.12 | 1.03 +- 0.20 | 1.11 +- 0.14 |
+
+So dark areas beyond the finds are right on average, and the pale edge goes too far. Growing species and the west (e < 345) do not differ from the
+rest. North of 720 the ratio does not fall with effort (1.03 to 1.11 from 0.2 of a full list upwards), so the step to a full list is not the cause.
+
 ## 2026-12-26, night: moved into the package
 
 The model is now `src/species_maps/spacetime/`, run by `maps model`. Entries below name the files as they were: `spacetime.py` is
