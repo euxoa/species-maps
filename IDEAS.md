@@ -1,20 +1,18 @@
 # Ideas
 
-Not plans. The old scripts mentioned here are not in this repo (see CLAUDE.md, History).
+Not plans.
 
 **The model of the site** (`spacetime/`, METHOD.md; numbers of all tunings in `experiments/spacetime/DIARY.md`). Next, in this order:
 
-1. **Two-year species**: done, see `reports/two-year-cycles.md`, which also lists what an article would need. Left: show on the site where even
-   or odd years are good.
-2. **The north**, where the older model still ranks species slightly better in the best squares. Its maps
+1. **The north**, where the older model still ranks species slightly better in the best squares. Its maps
    of the same species are in `data/runs/*-2026` for comparison (their project files are in git at 8578ff0). There is no general excess
    (`check_north.py`), but single species miss by more than chance, both ways, and the pale edge goes too far. Lapland changes quickly
-   from forest to fell, which one smoothness for the whole country cannot follow: see non-stationary smoothness below.
-3. What is left in macros to 2006 (+0.25 log odds per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
+   from forest to fell, which one smoothness for the whole country cannot follow. Plants might, see below.
+2. What is left in macros to 2006 (+0.25 log odds per decade in unseen traps). The atlas of macros (HR.209) stops in 1997: try it as a
    series of its own.
-4. A list of species known to be stable, for the level of micros (`species.toml`, empty now). By simulation, 10 to 20 really stable
+3. A list of species known to be stable, for the level of micros (`species.toml`, empty now). By simulation, 10 to 20 really stable
    species give it to 0.03 to 0.09 doublings of effort per decade.
-5. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
+4. Competition between species of a genus where one rises and the other falls (`suspects.py`). Climate, habitat and mixed-up
    identifications look the same, so timing within squares would have to show it.
 
 Things to know before touching it:
@@ -29,25 +27,23 @@ Things to know before touching it:
   the median one. Fronts mean nothing for migrants (Helicoverpa armigera) or outbreaks (Lymantria).
 - Regional drift of micros and of the searched-for is estimated, but nothing independent checks it.
 
-**Non-stationary smoothness.** A spline assumes the same smoothness everywhere, but ranges have sharp edges in some
-places and not in others. Options: kernels learnt from a matrix or tensor decomposition of all species, or
-smoothing in the space of climate and vegetation instead of the map. An LDA of species by square with 20 to 50
-components was tried (`tensors.R`). Tried on top of the shared priors: the main patterns (5 or 12) of the fitted
-surfaces as extra terms with a learnt prior. No gain with 5, worse with 12. Those patterns come from surfaces that are
-already smooth, so they cannot bring sharp edges; a decomposition of the records themselves, or environmental data,
-might.
+**Plants as covariates**, for sharper borders and for the north. laji.fi has the archive behind Kasviatlas, Kastikka (HR.3931, Kevo HR.3973, Oulu
+HR.3971; CC BY): 6.8 million records of vascular plants, 4.8 million since 1990. Over 200 records in 90% or more of the squares in every
+part of the country, Lapland too (since 1990: 64% north of 750), so far more even than moths. The same kind of model would give some 20 to 50 plant
+patterns, corrected for effort, and these would enter the maps of the moths next to the smooth patterns, with a prior of their own: forest
+line, mires, rich soils and sand come with the plants. The food plants of a species could be tried too. Test with hidden blocks and
+`check_north.py`. Climate (temperature sums on a 10 km grid) is simpler but says less, and is itself smooth.
 
-**Other engines.** Approximate GPs. INLA worked in 2015 (`trichomaps.R`, end); a full GP in Stan was too slow
-(`gp.stan`). Any engine can be compared with the present one on held-out squares
-(`heldout.py`).
+Patterns of surfaces that are already smooth cannot bring sharp edges: the main 5 or 12 patterns of the fitted book maps, as extra terms, gave no gain
+and a loss.
 
-**Migration forecasts.** Predict migrant observations from 850 hPa theta-e and low-level winds over an area reaching
-to the south-east of Finland. Needs daily records, so another download than the one here.
-
-**More on the web site.** Click a square to list its species by probability; compare two species or two map sets; show
-all recorded squares, not only the surprising ones; the other map sets.
+**More on the web site.** Click a square to list its species by probability; compare two species; show
+all recorded squares, not only the surprising ones; the caddisflies.
 
 ## Tried and left out
+
+Other engines, before 2026: INLA worked, a full Gaussian process in Stan was too slow. The present model is a Gaussian process of low rank already, and
+its uncertainty comes from refitting, so another engine would need a reason of its own.
 
 About effort and priors in the model of the books, in December 2026, on held-out squares unless said otherwise:
 
