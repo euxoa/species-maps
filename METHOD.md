@@ -282,8 +282,10 @@ Code: [`change.py`](src/species_maps/spacetime/change.py), [`atlas.py`](src/spec
 - **Split species.** *Leptidea juvernica* was told apart from *L. sinapis* only in the middle of the period. They are counted
   as one, and *juvernica* gets a map of its own from 2012, without change.
 - **Shade** follows $p^{0.8}$, which brings out low probabilities a little. The scale is the same for all species.
-- **Dots** are finds since 2021 that the model did not expect, in squares with $p < 0.2$; at most 12, the least
-  expected first. Species found in fewer than four squares have only dots.
+- **Dots** are finds since 2021 that the model did not expect, in squares with $p < 0.2$. A filled dot means that the
+  species has been found in the square in at least three years since 2015, a ring that in fewer. All filled dots are shown, as there may be a population that
+  the smooth map misses, and rings only up to 12 marks in all, the least expected first. Migrants and strays that come to a good trap every
+  year get filled dots too. Species found in fewer than four squares have no shades, only marks.
 - **In the browser.** The site does not hold finished maps. All of them are again put together from patterns (60 for the maps,
   16 for change, 20 for uncertainty), and the browser adds them up when a species is chosen. The error is
   about 0.003 in $p$.

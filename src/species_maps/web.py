@@ -98,6 +98,10 @@ STANDING, MOVING, DOUBT = (
 )  # patterns of the maps, of their changes in time, and of the uncertainty of change
 RECENT = 2021
 DOTS = 1.4, 3.3  # diameter in squares: on a map, and where there is no map
+STEADY = (
+    2015,
+    3,
+)  # a filled dot: found in at least so many years since then; else a ring. The texts are in web/app.js
 SPLIT = {old: new for new, old in KNOWN["merge"].items()}  # the records of the first include the second
 
 
@@ -191,6 +195,22 @@ def pack(x: np.ndarray, sd: np.ndarray, sure: np.ndarray) -> tuple[dict, bytes]:
     return {"parts": sizes, "level": round3(level), "base": round3(base)}, b"".join(raw)
 
 
+def marks(field: pl.DataFrame | None, finds: pl.DataFrame, years: pl.DataFrame) -> list[tuple[int, int, int]]:
+    """Finds to mark on a map, as (e, n, 1 if steady else 0): those the model did not expect, all of them if there is no field.
+
+    Every steady one gets a mark, as it may be a population of its own, and others, the least expected first, only while there
+    are fewer than MAX_DOTS. finds: squares; years: all squares and years of the species.
+    """
+    count = years.filter(pl.col("year") >= STEADY[0]).group_by("n", "e").agg(k=pl.col("year").n_unique())
+    x = finds.join(count, on=["n", "e"], how="left").with_columns(
+        steady=(pl.col("k").fill_null(0) >= STEADY[1]).cast(pl.Int8)
+    )
+    if field is not None:
+        x = x.join(field, on=["n", "e"]).filter(pl.col("p") < draw.SURPRISING_P)
+        x = x.sort(-pl.col("steady"), "p", "n", "e").head(max(draw.MAX_DOTS, x["steady"].sum()))
+    return x.sort("n", "e").select("e", "n", "steady").rows()
+
+
 def data() -> tuple[dict, bytes]:
     z = np.load(MAPS)
     at = {k: i for i, k in enumerate(z["species"])}
@@ -224,9 +244,9 @@ def data() -> tuple[dict, bytes]:
         recent = d.filter(pl.col("year") >= RECENT).select("n", "e").unique()
         out = {"seen": d.select("n", "e").n_unique(), "recent": recent.height, "map": row.get(fit)}
         if (i := out["map"]) is None:
-            return out | {"dots": d.select("e", "n").unique().sort("n", "e").rows()}
+            return out | {"dots": marks(None, d.select("n", "e").unique(), seen[record])}
         field = where.with_columns(p=pl.Series(now[i])).cast({"n": d["n"].dtype, "e": d["e"].dtype})
-        out["dots"] = draw.dots(field, recent).sort("n", "e").select("e", "n").rows()
+        out["dots"] = marks(field, recent, seen[record])
         if i in doubted:
             ratio = np.log(size[i][1] / size[i][0])
             clear = bool(abs(ratio.mean()) > 2 * ratio.std(ddof=1))

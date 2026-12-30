@@ -62,6 +62,8 @@ dt { color: var(--soft); } dd { margin: 0; }
 #when { min-width: 6em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 #views { margin-left: -8px; }
 #note { max-width: 58ch; }
+.key { display: block; margin-top: 4px; }
+.key i { color: #e58a00; font-style: normal; }
 #alikes h3 { margin: 26px 0 10px; font: 600 17px var(--names); }
 .row { display: grid; grid-template-columns: repeat(6, minmax(0, 120px)); gap: 14px; }
 

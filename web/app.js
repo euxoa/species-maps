@@ -11,9 +11,10 @@ const TEXT = {
     seen: "Havaittu", squares: (n) => (n === 1 ? "1 ruudussa" : `${n} ruudussa`),
     all: "Kaikki vuodet", even: "Parilliset vuodet", odd: "Parittomat vuodet",
     legend: "todennäköisyys lajin löytymiselle hyvin tutkitusta ruudusta",
-    dots: "Pisteet ovat viime vuosien yllättävimpiä havaintoja: ruutuja, joista malli ei odottanut lajia.",
+    dots: "Merkit ovat viime vuosien yllättävimpiä havaintoja: ruutuja, joista malli ei odottanut lajia.",
+    marks: ["havaittu vähintään kolmena vuonna vuodesta 2015", "harvemmin"],
     few: "Havaintoja on vähän, joten kartta on epävarma (yksikin uusi ruutu voi muuttaa sitä paljon).",
-    raw: "Havaintoja on liian vähän mallintamiseen. Yksittäiset havainnot on merkitty pisteillä.",
+    raw: "Havaintoja on liian vähän mallintamiseen. Yksittäiset havainnot on merkitty kartalle.",
     byGrowth: "Eniten yleistyneet ensin", byDecline: "Eniten vähentyneet ensin",
     view: "Kartalla", views: { both: "Nyt ja muutos", now: "Vain nykytila", change: "Vain muutos" },
     old: "ollut jo 1990-luvulla", gained: "uutta", lost: "hävinnyttä", present: "nykytila",
@@ -45,9 +46,10 @@ const TEXT = {
     seen: "Observerad", squares: (n) => (n === 1 ? "i 1 ruta" : `i ${n} rutor`),
     all: "Alla år", even: "Jämna år", odd: "Udda år",
     legend: "sannolikheten att arten hittas i en väl undersökt ruta",
-    dots: "Prickarna är de senaste årens mest överraskande observationer: rutor där modellen inte väntade sig arten.",
+    dots: "Markeringarna är de senaste årens mest överraskande observationer: rutor där modellen inte väntade sig arten.",
+    marks: ["observerad under minst tre år sedan 2015", "färre år"],
     few: "Observationerna är få och kartan därför osäker: en enda ny ruta kan ändra den mycket.",
-    raw: "Observationerna är för få för modellen. Prickarna är alla rutor där arten har observerats.",
+    raw: "Observationerna är för få för modellen. Markeringarna är alla rutor där arten har observerats.",
     byGrowth: "Mest ökande först", byDecline: "Mest minskande först",
     view: "På kartan", views: { both: "Nu och förändring", now: "Bara nuläget", change: "Bara förändringen" },
     old: "fanns redan på 1990-talet", gained: "nytt", lost: "försvunnet", present: "nuläge",
@@ -79,9 +81,10 @@ const TEXT = {
     seen: "Observed", squares: (n) => (n === 1 ? "in 1 square" : `in ${n} squares`),
     all: "All years", even: "Even years", odd: "Odd years",
     legend: "probability that the species is found in a well-searched square",
-    dots: "The dots are the most surprising observations of recent years: squares where the model did not expect the species.",
+    dots: "The marks are the most surprising observations of recent years: squares where the model did not expect the species.",
+    marks: ["seen in at least three years since 2015", "in fewer years"],
     few: "There are few observations, so the map is uncertain: a single new square can change it a lot.",
-    raw: "There are too few observations for the model. The dots are all the squares where the species has been observed.",
+    raw: "There are too few observations for the model. The marks are all the squares where the species has been observed.",
     byGrowth: "Most increased first", byDecline: "Most declined first",
     view: "On the map", views: { both: "Now and change", now: "Now only", change: "Change only" },
     old: "there already in the 1990s", gained: "new", lost: "gone", present: "now",
@@ -252,12 +255,15 @@ function draw(canvas, map, smooth, at = LAST()) {
   c.strokeStyle = smooth ? "#a5a9ae" : "#8d9299";
   c.stroke(outline);
   if (map.map !== null && (smooth || at !== LAST() || view === "change")) return; // small maps would drown in them
-  c.fillStyle = "#e58a00";
-  const r = meta.dot_size[map.map === null ? 1 : 0] / 2;
-  for (const [e, n] of map.dots) {
+  // A filled dot for finds in many years, a ring for others.
+  c.fillStyle = c.strokeStyle = "#e58a00";
+  const r = meta.dot_size[map.map === null ? 1 : 0] / 2, line = r / 3;
+  c.lineWidth = line;
+  for (const [e, n, steady] of map.dots) {
     c.beginPath();
-    c.arc(e + 0.5, n + 0.5, r, 0, 7);
-    c.fill();
+    c.arc(e + 0.5, n + 0.5, steady ? r : r - line / 2, 0, 7);
+    if (steady) c.fill();
+    else c.stroke();
   }
 }
 
@@ -449,10 +455,11 @@ function showSpecies(s) {
   choices("views", moves ? ["both", "now", "change"] : [], t.views, view, setView);
   $("times").hidden = !moves;
   showLegend(map);
+  const key = `<span class="key"><i>●</i> ${t.marks[0]}, <i>○</i> ${t.marks[1]}.</span>`;
   $("note").innerHTML = !fitted
-    ? t.raw
+    ? `${t.raw} ${key}`
     : [s.with && t.with(s.with), map.seen <= meta.few && t.few, moves ? view !== "now" && [t.faint, s.assumed && t.assumed].filter(Boolean).join(" ") : s.split ? t.split(s.split) : t.still,
-      map.dots.length && view !== "change" && t.dots].filter(Boolean).join(" ");
+      map.dots.length && view !== "change" && `${t.dots} ${key}`].filter(Boolean).join(" ");
   $("laji").href = `https://laji.fi/${{ fi: "", sv: "sv/", en: "en/" }[lang]}taxon/${s.mx}`;
   const g = inGroup(s, group) ? group : "all", similar = alike(s, g);
   $("alikes").hidden = !similar.length;

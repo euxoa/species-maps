@@ -209,6 +209,26 @@ def test_groups_of_the_page_may_overlap():
     assert web.groups("Coleophoridae", "") == ["gelechioidea"]
 
 
+def test_steady_finds_are_all_marked_and_others_fill_up_to_the_limit():
+    n = list(range(660, 690))
+    field = pl.DataFrame({"n": n, "e": [330] * 30, "p": [0.001 * k for k in range(29)] + [0.9]})
+    years = pl.DataFrame(
+        [(k, 330, y) for k in n[-3:] for y in (2015, 2018, 2022)], ["n", "e", "year"], orient="row"
+    )
+    old = pl.DataFrame(
+        {"n": n[:1] * 3, "e": [330] * 3, "year": [2012, 2014, 2022]}
+    )  # only one year since 2015
+    x = web.marks(field, field.select("n", "e"), pl.concat([years, old]))
+    assert len(x) == draw.MAX_DOTS
+    assert [k for _, k, steady in x if steady] == n[-3:-1]  # the last one is no surprise
+    assert [k for _, k, steady in x if not steady] == n[:10]
+    many = pl.DataFrame(
+        [(k, 330, y) for k in n for y in (2015, 2018, 2022)], ["n", "e", "year"], orient="row"
+    )
+    assert len(web.marks(field, field.select("n", "e"), many)) == 29
+    assert len(web.marks(None, field.select("n", "e"), many)) == 30
+
+
 def test_page_loads_its_own_version():
     page = web.versioned((web.PAGE / "index.html").read_text(), "abc")
     assert 'src="app.js?v=abc"' in page and 'href="style.css?v=abc"' in page

@@ -16,7 +16,7 @@ one (engine, spline, model) makes the map sets of the books, one species at a ti
 
     src/species_maps/      sources (raw -> obs), laji (download), effort, grid (squares, sea, border), names, web (site), cli
       spacetime/           the model of the site; the order of the steps is in its __init__.py. species.toml: what experts know
-      engine, spline, model, heldout, draw, project    the maps of the books; engine.effort_curve and draw.dots are used by both
+      engine, spline, model, heldout, draw, project    the maps of the books; engine.effort_curve is used by both
     projects/<name>.toml   one per map set of the books: source, years, effort model, drawing; <name>.csv lists its species
     web/                   the web page: HTML, CSS and JS without a build step; it draws the maps itself.
                            Edit texts here (app.js), not in output/web, which is overwritten
